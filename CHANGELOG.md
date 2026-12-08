@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: the project name you type is kept when you go back and forth between screens (Ready window, Copy like last
+  time, Choose what to copy, Review). After a successful copy the next one starts with the date name again.
 - iPhone over USB (macOS): plug in and unlock your iPhone and its new videos come up on the autopilot screen like a
   card, grouped into shoots by recording time, copied into `Video/iPhone`. Read-only on the phone; each video's size is
   checked against the phone, then the copy into the project is verified by checksum. Also in the menu bar: "Copy from iPhone (USB)…".

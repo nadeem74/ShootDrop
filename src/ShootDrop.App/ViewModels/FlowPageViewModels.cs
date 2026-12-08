@@ -262,6 +262,7 @@ public sealed partial class CopyingPageViewModel : PageViewModel
             // iPhone clips were staged by ShootDrop; once they're safely in projects the staged copies go.
             if (result.Failed == 0 && _preview.Cards.Any(c => c.Card.Name == Core.Phone.PhoneImport.CardName))
                 _ctx.Phone?.ClearStaging();
+            if (result.Failed == 0) _ctx.ProjectNameDraft = null; // the next copy starts with a fresh date name
             _ctx.Save(); // remembers "last used"
             if (_ctx.Settings.OpenFinderWhenDone) _ctx.Platform.OpenFolder(plan.IsSplit ? _ctx.Settings.ProjectsRoot : plan.ProjectRoot);
             var ejected = false;

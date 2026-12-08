@@ -103,8 +103,8 @@ public sealed partial class MainPageViewModel : PageViewModel
         _loading = true;
         var setup = ctx.Settings.CurrentSetup;
         _smartOn = ctx.Settings.SmartBoxOn;
-        _projectName = ctx.DefaultProjectName;
-        _quickProjectName = ctx.DefaultProjectName;
+        _projectName = ctx.CurrentProjectName;
+        _quickProjectName = ctx.CurrentProjectName;
         ApplySetupFields(setup);
         foreach (var t in new[] { "all cards, yesterday for Sinhagad trip", "Pocket only, last 3 days", "audio only today", "kal ka sab footage with photos", "yesterday till 1 pm into A, till 6 pm into B" })
             Tries.Add(new TryChip(t, RunSmart));
@@ -225,6 +225,19 @@ public sealed partial class MainPageViewModel : PageViewModel
 
     private IReadOnlyList<string>? SelectedKeys() =>
         Cards.Count > 0 && Cards.All(c => c.IsSelected) ? null : Cards.Where(c => c.IsSelected).Select(c => c.Card.CardId).ToList();
+
+    // Both name boxes on this page and the Ready window show the same name (Shell.ProjectNameDraft).
+    partial void OnProjectNameChanged(string value)
+    {
+        _ctx.SetProjectName(value);
+        if (QuickProjectName != value) QuickProjectName = value;
+    }
+
+    partial void OnQuickProjectNameChanged(string value)
+    {
+        _ctx.SetProjectName(value);
+        if (ProjectName != value) ProjectName = value;
+    }
 
     private string Name() => string.IsNullOrWhiteSpace(ProjectName) ? _ctx.DefaultProjectName : ProjectName.Trim();
 

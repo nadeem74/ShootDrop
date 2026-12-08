@@ -42,7 +42,7 @@ public sealed partial class ReadyPageViewModel : PageViewModel
     public ReadyPageViewModel(ShootDropContext ctx)
     {
         _ctx = ctx;
-        _projectName = ctx.DefaultProjectName;
+        _projectName = ctx.CurrentProjectName;
         SetupNames.Add(LastUsed);
         foreach (var s in ctx.Settings.Setups) SetupNames.Add(s.Name);
         _selectedSetup = LastUsed;
@@ -164,6 +164,8 @@ public sealed partial class ReadyPageViewModel : PageViewModel
             : plan.Items.Count == 0 ? ("Nothing recorded on these dates. Pick another setup or More options.", true, false)
             : ("", false, false);
     }
+
+    partial void OnProjectNameChanged(string value) => _ctx.SetProjectName(value);
 
     private string NameOrDefault() => string.IsNullOrWhiteSpace(ProjectName) ? _ctx.DefaultProjectName : ProjectName;
 
