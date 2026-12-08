@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using ShootDrop.App.Services;
 using ShootDrop.Core;
+using ShootDrop.Core.Media;
 using ShootDrop.Core.Cards;
 using ShootDrop.Core.Copying;
 using ShootDrop.Core.Settings;
@@ -60,12 +61,16 @@ public sealed class ShootDropContext
     /// </summary>
     public string? ProjectNameDraft { get; set; }
 
-    /// <summary>What a name box shows: the typed name, or the date name when nothing was typed.</summary>
-    public string CurrentProjectName => string.IsNullOrWhiteSpace(ProjectNameDraft) ? DefaultProjectName : ProjectNameDraft;
+    /// <summary>The date name for these dates, e.g. "7 Dec 2026" when copying yesterday.</summary>
+    public string DefaultNameFor(DateRule dates) => ShootDropService.DefaultProjectName(dates, Today);
 
-    /// <summary>Called by a name box when its text changes. The plain date name doesn't count as typed.</summary>
-    public void SetProjectName(string? value) =>
-        ProjectNameDraft = string.IsNullOrWhiteSpace(value) || value.Trim() == DefaultProjectName ? null : value;
+    /// <summary>What a name box shows: the typed name, or the date name for the dates being copied.</summary>
+    public string NameFor(DateRule dates) => string.IsNullOrWhiteSpace(ProjectNameDraft) ? DefaultNameFor(dates) : ProjectNameDraft;
+
+    /// <summary>Called by a name box when its text changes. A date name doesn't count as typed.</summary>
+    public void SetProjectName(string? value, DateRule dates) =>
+        ProjectNameDraft = string.IsNullOrWhiteSpace(value) || value.Trim() == DefaultNameFor(dates) || value.Trim() == DefaultProjectName
+            ? null : value;
 
     /// <summary>Names the smart box understands for each plugged-in card.</summary>
     public IReadOnlyList<KnownCard> KnownCards() =>

@@ -103,9 +103,10 @@ public sealed partial class MainPageViewModel : PageViewModel
         _loading = true;
         var setup = ctx.Settings.CurrentSetup;
         _smartOn = ctx.Settings.SmartBoxOn;
-        _projectName = ctx.CurrentProjectName;
-        _quickProjectName = ctx.CurrentProjectName;
+        _projectName = "";
         ApplySetupFields(setup);
+        _projectName = ctx.NameFor(CurrentDate());
+        _quickProjectName = ctx.NameFor(setup.Date);
         foreach (var t in new[] { "all cards, yesterday for Sinhagad trip", "Pocket only, last 3 days", "audio only today", "kal ka sab footage with photos", "yesterday till 1 pm into A, till 6 pm into B" })
             Tries.Add(new TryChip(t, RunSmart));
         LoadSetupChips();
@@ -226,22 +227,40 @@ public sealed partial class MainPageViewModel : PageViewModel
     private IReadOnlyList<string>? SelectedKeys() =>
         Cards.Count > 0 && Cards.All(c => c.IsSelected) ? null : Cards.Where(c => c.IsSelected).Select(c => c.Card.CardId).ToList();
 
-    // Both name boxes on this page and the Ready window show the same name (Shell.ProjectNameDraft).
+    // Every name box (both on this page, and the Ready window) shares one typed name (Shell.ProjectNameDraft).
+    // Until a name is typed, each box shows the date name for its own dates.
+    private bool _syncingNames;
+
     partial void OnProjectNameChanged(string value)
     {
-        _ctx.SetProjectName(value);
-        if (QuickProjectName != value) QuickProjectName = value;
+        if (_syncingNames) return;
+        _ctx.SetProjectName(value, CurrentDate());
+        _syncingNames = true;
+        QuickProjectName = _ctx.NameFor(_ctx.Settings.CurrentSetup.Date);
+        _syncingNames = false;
     }
 
     partial void OnQuickProjectNameChanged(string value)
     {
-        _ctx.SetProjectName(value);
-        if (ProjectName != value) ProjectName = value;
+        if (_syncingNames) return;
+        _ctx.SetProjectName(value, _ctx.Settings.CurrentSetup.Date);
+        _syncingNames = true;
+        ProjectName = _ctx.NameFor(CurrentDate());
+        _syncingNames = false;
     }
 
-    private string Name() => string.IsNullOrWhiteSpace(ProjectName) ? _ctx.DefaultProjectName : ProjectName.Trim();
+    /// <summary>When the dates change and no name was typed, the box follows: "Yesterday" → "7 Dec 2026".</summary>
+    private void FollowDates()
+    {
+        if (_ctx.ProjectNameDraft is not null || _loading) return;
+        _syncingNames = true;
+        ProjectName = _ctx.DefaultNameFor(CurrentDate());
+        _syncingNames = false;
+    }
 
-    private string QuickName() => string.IsNullOrWhiteSpace(QuickProjectName) ? _ctx.DefaultProjectName : QuickProjectName.Trim();
+    private string Name() => string.IsNullOrWhiteSpace(ProjectName) ? _ctx.DefaultNameFor(CurrentDate()) : ProjectName.Trim();
+
+    private string QuickName() => string.IsNullOrWhiteSpace(QuickProjectName) ? _ctx.DefaultNameFor(_ctx.Settings.CurrentSetup.Date) : QuickProjectName.Trim();
 
     private CopyRequest CurrentRequest(IReadOnlyList<string>? keys) => new(Name(), CurrentDate(), CurrentKinds(), keys, _splits, ExcludedFiles);
 
@@ -280,6 +299,7 @@ public sealed partial class MainPageViewModel : PageViewModel
         if (_loading) return;
         var version = ++_version;
         DateLabel = CurrentDate().Describe(_ctx.Today);
+        FollowDates();
         OnPropertyChanged(nameof(IsCustom));
 
         CopyPreview all;

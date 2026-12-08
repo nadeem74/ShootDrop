@@ -193,3 +193,22 @@ public class AutopilotTests
         Assert.Contains("2026-11-23 1405", after, StringComparison.Ordinal);
     }
 }
+
+public class DefaultProjectNameTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 8);
+
+    [Theory]
+    [InlineData("today", "8 Dec 2026")]
+    [InlineData("yesterday", "7 Dec 2026")]
+    [InlineData("last3", "6–8 Dec 2026")]
+    public void The_date_name_follows_the_dates_being_copied(string dates, string expected) =>
+        Assert.Equal(expected, ShootDropService.DefaultProjectName(Media.DateRule.Parse(dates), Today));
+
+    [Fact]
+    public void Ranges_across_months_and_years_read_naturally()
+    {
+        Assert.Equal("28 Nov – 2 Dec 2026", ShootDropService.DefaultProjectName(Media.DateRule.Between(new(2026, 11, 28), new(2026, 12, 2)), Today));
+        Assert.Equal("30 Dec 2026 – 2 Jan 2027", ShootDropService.DefaultProjectName(Media.DateRule.Between(new(2026, 12, 30), new(2027, 1, 2)), Today));
+    }
+}

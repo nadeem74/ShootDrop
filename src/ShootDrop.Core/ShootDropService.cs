@@ -68,6 +68,20 @@ public sealed class ShootDropService
 
     public static string DefaultProjectName(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
+    /// <summary>
+    /// The date name for what is being copied, not for today: "Yesterday" on 8 Dec gives "7 Dec 2026",
+    /// a range gives "5–7 Dec 2026", "28 Nov – 2 Dec 2026" or "30 Dec 2026 – 2 Jan 2027".
+    /// </summary>
+    public static string DefaultProjectName(DateRule rule, DateOnly today)
+    {
+        var (from, to) = rule.Resolve(today);
+        if (from == to) return DefaultProjectName(from);
+        var c = CultureInfo.InvariantCulture;
+        if (from.Year != to.Year) return $"{DefaultProjectName(from)} – {DefaultProjectName(to)}";
+        if (from.Month != to.Month) return $"{from.ToString("d MMM", c)} – {DefaultProjectName(to)}";
+        return $"{from.Day}–{DefaultProjectName(to)}";
+    }
+
     /// <summary>Plugged-in cards, excluding the drive that holds the projects folder.</summary>
     public IReadOnlyList<DetectedCard> DetectCards(AppSettings settings)
     {
