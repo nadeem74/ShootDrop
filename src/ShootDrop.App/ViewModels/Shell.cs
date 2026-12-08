@@ -54,6 +54,19 @@ public sealed class ShootDropContext
 
     public string DefaultProjectName => ShootDropService.DefaultProjectName(Today);
 
+    /// <summary>
+    /// The project name the person typed, shared by every screen (Ready, Copy like last time, Choose what to copy),
+    /// so going back and forth keeps it. Null until they type one; cleared after a copy so the next one starts fresh.
+    /// </summary>
+    public string? ProjectNameDraft { get; set; }
+
+    /// <summary>What a name box shows: the typed name, or the date name when nothing was typed.</summary>
+    public string CurrentProjectName => string.IsNullOrWhiteSpace(ProjectNameDraft) ? DefaultProjectName : ProjectNameDraft;
+
+    /// <summary>Called by a name box when its text changes. The plain date name doesn't count as typed.</summary>
+    public void SetProjectName(string? value) =>
+        ProjectNameDraft = string.IsNullOrWhiteSpace(value) || value.Trim() == DefaultProjectName ? null : value;
+
     /// <summary>Names the smart box understands for each plugged-in card.</summary>
     public IReadOnlyList<KnownCard> KnownCards() =>
         Monitor.Cards.Select(c => new KnownCard(c.CardId, Aliases(c))).ToList();
