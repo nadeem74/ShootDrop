@@ -42,10 +42,10 @@ public sealed partial class ReadyPageViewModel : PageViewModel
     public ReadyPageViewModel(ShootDropContext ctx)
     {
         _ctx = ctx;
-        _projectName = ctx.CurrentProjectName;
         SetupNames.Add(LastUsed);
         foreach (var s in ctx.Settings.Setups) SetupNames.Add(s.Name);
         _selectedSetup = LastUsed;
+        _projectName = ctx.NameFor(EffectiveSetup().Date);
     }
 
     public override bool Compact => true;
@@ -120,6 +120,7 @@ public sealed partial class ReadyPageViewModel : PageViewModel
     {
         var version = ++_version;
         var setup = EffectiveSetup();
+        if (_ctx.ProjectNameDraft is null) ProjectName = _ctx.DefaultNameFor(setup.Date); // follows the dates until you type a name
         Pills.Clear();
         Pills.Add(setup.Date.Describe(_ctx.Today));
         Pills.Add(Format.Kinds(setup.Kinds));
@@ -165,9 +166,9 @@ public sealed partial class ReadyPageViewModel : PageViewModel
             : ("", false, false);
     }
 
-    partial void OnProjectNameChanged(string value) => _ctx.SetProjectName(value);
+    partial void OnProjectNameChanged(string value) => _ctx.SetProjectName(value, EffectiveSetup().Date);
 
-    private string NameOrDefault() => string.IsNullOrWhiteSpace(ProjectName) ? _ctx.DefaultProjectName : ProjectName;
+    private string NameOrDefault() => string.IsNullOrWhiteSpace(ProjectName) ? _ctx.DefaultNameFor(EffectiveSetup().Date) : ProjectName;
 
     private bool CanCopyNow() => CanCopy && !string.IsNullOrWhiteSpace(ProjectName);
 

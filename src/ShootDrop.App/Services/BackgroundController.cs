@@ -150,7 +150,7 @@ public sealed class BackgroundController : IDisposable
         CopyPreview preview;
         try
         {
-            preview = await _ctx.PreviewAsync(CopyRequest.FromSetup(_ctx.Settings.CurrentSetup, _ctx.DefaultProjectName));
+            preview = await _ctx.PreviewAsync(CopyRequest.FromSetup(_ctx.Settings.CurrentSetup, _ctx.NameFor(_ctx.Settings.CurrentSetup.Date)));
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or IOException)
         {
@@ -284,7 +284,7 @@ public sealed class BackgroundController : IDisposable
             CopyPreview? preview = null;
             try
             {
-                preview = await _ctx.PreviewAsync(CopyRequest.FromSetup(MenuSetup(), _ctx.DefaultProjectName));
+                preview = await _ctx.PreviewAsync(CopyRequest.FromSetup(MenuSetup(), _ctx.NameFor(MenuSetup().Date)));
             }
             catch (Exception e) when (e is InvalidOperationException or ArgumentException or IOException)
             {
@@ -326,7 +326,7 @@ public sealed class BackgroundController : IDisposable
             var plan = _menuPreview?.Plan;
             var setup = MenuSetup();
             var copyNow = Item(plan is { CanRun: true }
-                    ? $"Copy now · {Format.Bytes(plan.TotalBytes)} → “{_ctx.DefaultProjectName}”"
+                    ? $"Copy now · {Format.Bytes(plan.TotalBytes)} → “{_ctx.NameFor(setup.Date)}”"
                     : cards.Count == 0 ? "Copy now" : plan is null ? "Copy now (checking cards…)" : "Copy now (nothing to copy)",
                 () => _ = CopyNowAsync());
             copyNow.IsEnabled = plan is { CanRun: true };
@@ -387,7 +387,7 @@ public sealed class BackgroundController : IDisposable
     private async Task CopyNowAsync()
     {
         if (CopyRunning) return;
-        var preview = await _ctx.PreviewAsync(CopyRequest.FromSetup(MenuSetup(), _ctx.DefaultProjectName));
+        var preview = await _ctx.PreviewAsync(CopyRequest.FromSetup(MenuSetup(), _ctx.NameFor(MenuSetup().Date)));
         if (!preview.Plan.CanRun || CopyRunning)
         {
             OpenReady();
