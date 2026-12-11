@@ -148,7 +148,7 @@ public sealed class ShootDropService
             var buckets = names.ToDictionary(n => n, _ => new List<SourceFile>(), StringComparer.OrdinalIgnoreCase);
             foreach (var file in files)
             {
-                if (ProjectSplits.Assign(splits, file.Modified) is { } i) buckets[NameOf(splits[i])].Add(file);
+                if (ProjectSplits.Assign(splits, file) is { } i) buckets[NameOf(splits[i])].Add(file);
                 else unassigned.Add(new UnassignedFile(card.Name, file));
             }
             foreach (var (name, bucket) in buckets)

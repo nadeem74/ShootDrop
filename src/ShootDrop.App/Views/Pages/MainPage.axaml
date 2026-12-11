@@ -144,7 +144,11 @@
                           <TextBlock Classes="name" Text="{Binding Name}" />
                           <TextBlock Classes="muted" Text="{Binding Device}" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
-                        <TextBlock Grid.Column="3" Text="{Binding Stat}" FontSize="13" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center" Margin="12,0,0,0">
+                          <TextBlock Text="{Binding Stat}" FontSize="13" VerticalAlignment="Center" />
+                          <Button Classes="link" Content="Open in Finder" FontSize="12" Command="{Binding OpenInFinderCommand}"
+                                  VerticalAlignment="Center" ToolTip.Tip="Open this card's folder" />
+                        </StackPanel>
                       </Grid>
                       <StackPanel Orientation="Horizontal" Spacing="10" Margin="88,4,0,6" IsVisible="{Binding ShowFolderPicker}">
                         <TextBlock Classes="muted" Text="Goes to" VerticalAlignment="Center" />
@@ -286,13 +290,24 @@
                       <ItemsControl ItemsSource="{Binding Clips}" IsVisible="{Binding ShowClips}" Margin="0,0,0,0">
                         <ItemsControl.ItemTemplate>
                           <DataTemplate x:DataType="vm:TimelineClipItem">
-                            <Grid ColumnDefinitions="Auto,90,*,90,140,170" MinHeight="26">
+                            <Grid ColumnDefinitions="Auto,Auto,90,*,90,140,170" MinHeight="26" Margin="0,2">
                               <CheckBox IsChecked="{Binding Included}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                              <TextBlock Grid.Column="1" Text="{Binding Time}" FontSize="13" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="2" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="3" Classes="muted" Text="{Binding Size}" FontSize="12" VerticalAlignment="Center" />
-                              <TextBlock Grid.Column="4" Classes="muted" Text="{Binding Card}" FontSize="12" VerticalAlignment="Center" />
-                              <Button Grid.Column="5" Classes="link" Content="Start a new group here" FontSize="12" VerticalAlignment="Center"
+                              <!-- Thumbnail: click for a quick preview (Quick Look on macOS) -->
+                              <Button Grid.Column="1" Padding="0" Margin="0,0,10,0" Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                      Command="{Binding PreviewCommand}" ToolTip.Tip="Preview this clip">
+                                <Border Width="80" Height="45" CornerRadius="4" Background="{StaticResource Pill}" ClipToBounds="True">
+                                  <Panel>
+                                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                                    <Path IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" Data="M8 5 L19 12 L8 19 Z"
+                                          Fill="#8A8C93" Width="12" Height="14" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                  </Panel>
+                                </Border>
+                              </Button>
+                              <TextBlock Grid.Column="2" Text="{Binding Time}" FontSize="13" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="3" Text="{Binding Name}" FontSize="13" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="4" Classes="muted" Text="{Binding Size}" FontSize="12" VerticalAlignment="Center" />
+                              <TextBlock Grid.Column="5" Classes="muted" Text="{Binding Card}" FontSize="12" VerticalAlignment="Center" />
+                              <Button Grid.Column="6" Classes="link" Content="Start a new group here" FontSize="12" VerticalAlignment="Center"
                                       HorizontalAlignment="Right" Command="{Binding SplitHereCommand}" IsVisible="{Binding CanSplit}" />
                             </Grid>
                           </DataTemplate>

@@ -29,16 +29,16 @@ public class AutopilotTests
     }
 
     [Fact]
-    public void A_new_card_offers_its_latest_day_as_sessions_named_by_date_and_time()
+    public void A_new_card_offers_its_last_week_with_older_days_unticked()
     {
         using var tmp = new TempDir();
         var (service, settings, _) = Arrange(tmp);
 
         var p = new AutoCopy(service).Propose(settings);
 
-        Assert.Equal(new[] { "2026-11-23 0915", "2026-11-23 1405", "2026-11-23 1830" }, p.Sessions.Select(s => s.DefaultName));
-        Assert.Equal(new[] { 2, 1, 2 }, p.Sessions.Select(s => s.ClipCount));
-        Assert.DoesNotContain(p.Sessions, s => s.Day == new DateOnly(2026, 11, 21)); // older day not offered
+        Assert.Equal(new[] { "2026-11-21 1000", "2026-11-23 0915", "2026-11-23 1405", "2026-11-23 1830" }, p.Sessions.Select(s => s.DefaultName));
+        Assert.Equal(new[] { 1, 2, 1, 2 }, p.Sessions.Select(s => s.ClipCount));
+        Assert.Equal(new[] { true, false, false, false }, p.Sessions.Select(s => s.Older)); // 21 Nov offered, unticked
     }
 
     [Fact]
@@ -50,8 +50,8 @@ public class AutopilotTests
         var auto = new AutoCopy(service);
         var p = auto.Propose(settings);
 
-        // Keep sessions 1 and 3 (renamed), skip session 2.
-        var preview = auto.Preview(p, ["Sinhagad Fort", null, "Cafe review"], new HashSet<int> { 1 }, settings);
+        // Sessions: 21 Nov (older), 09:15, 14:05, 18:30. Keep 09:15 and 18:30 (renamed), skip the others.
+        var preview = auto.Preview(p, [null, "Sinhagad Fort", null, "Cafe review"], new HashSet<int> { 0, 2 }, settings);
         var result = await service.RunAsync(preview, settings);
         AutoCopy.Remember(settings, result.Files);
 
@@ -91,7 +91,8 @@ public class AutopilotTests
     {
         var (service, settings, _) = Arrange(tmp);
         foreach (var p in pastProjects) Directory.CreateDirectory(Path.Combine(settings.ProjectsRoot, p));
-        return NamingFacts.For(new AutoCopy(service).Propose(settings), note, settings.ProjectsRoot);
+        var proposal = new AutoCopy(service).Propose(settings);
+        return NamingFacts.For(proposal with { Sessions = proposal.Sessions.Where(x => !x.Older).ToList() }, note, settings.ProjectsRoot);
     }
 
     [Theory]
@@ -186,7 +187,7 @@ public class AutopilotTests
         var tools = new ShootDropTools(service, settings, _ => 1L << 40);
 
         Assert.Contains("2026-11-23 1830", await tools.CallAsync("find_new_sessions", null), StringComparison.Ordinal);
-        var copied = await tools.CallAsync("copy_sessions", (JsonObject)JsonNode.Parse("""{"names":["Fort"],"skip":[1,2]}""")!);
+        var copied = await tools.CallAsync("copy_sessions", (JsonObject)JsonNode.Parse("""{"names":["","Fort"],"skip":[0,2,3]}""")!);
         Assert.StartsWith("Copied 2,", copied, StringComparison.Ordinal);
         var after = await tools.CallAsync("find_new_sessions", null);   // the skipped later sessions are still new
         Assert.DoesNotContain("2026-11-23 0915", after, StringComparison.Ordinal);

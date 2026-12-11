@@ -9,6 +9,12 @@ namespace ShootDrop.Core.Autopilot;
 /// <summary>One recording session the autopilot found, with the name it will get unless the person changes it.</summary>
 public sealed record AutoSession(DateOnly Day, ClipSession Session, string DefaultName)
 {
+    /// <summary>
+    /// From an earlier day on a card ShootDrop hasn't copied from before. It's shown, but starts unticked, because it may
+    /// have been copied by hand already.
+    /// </summary>
+    public bool Older { get; init; }
+
     public DateTime First => Session.First;
     public DateTime Last => Session.Last;
     public int ClipCount => Session.Clips.Count;
@@ -30,8 +36,8 @@ public sealed record AutoProposal(IReadOnlyList<DetectedCard> Cards, IReadOnlyLi
 /// Plain rules, no AI. Used by the app (card inserted, menu bar) and by <c>shootdrop auto</c>, so all behave the same.
 /// </summary>
 /// <remarks>
-/// "New" means: recorded after the last autopilot copy from that card. A card it has never copied from offers its
-/// most recent recording day only, so an old card full of footage doesn't propose months of sessions.
+/// "New" means: recorded after the last autopilot copy from that card. A card it has never copied from offers the week
+/// before its newest clip; earlier days in that week start unticked (they may have been copied by hand already).
 /// Running it twice copies nothing twice: names come from clip times, so the same session gets the same folder and
 /// the engine skips files that are already there and identical (idempotent).
 /// </remarks>
@@ -39,6 +45,9 @@ public sealed class AutoCopy(ShootDropService service)
 {
     /// <summary>Date and time of the first clip, e.g. "2026-11-27 0915". No ':' because it's unsafe in folder names.</summary>
     public static string NameFor(DateTime first) => first.ToString("yyyy-MM-dd HHmm", CultureInfo.InvariantCulture);
+
+    /// <summary>How many recording days a card ShootDrop has never copied from offers (older ones start unticked).</summary>
+    public const int FirstTimeDays = 7;
 
     public static IReadOnlySet<FileKind> KindsFor(AppSettings settings) => settings.CurrentSetup.Kinds.ToHashSet();
 
@@ -49,6 +58,7 @@ public sealed class AutoCopy(ShootDropService service)
         var kinds = KindsFor(settings);
 
         var newFiles = new List<CardFiles>();
+        var older = new HashSet<string>(StringComparer.Ordinal);
         foreach (var card in cards)
         {
             var all = scanner.Scan(card.Volume.Path, kinds, DateOnly.MinValue, DateOnly.MaxValue);
@@ -60,8 +70,10 @@ public sealed class AutoCopy(ShootDropService service)
             }
             else
             {
+                // Never copied from this card: its recordings from the last week before the newest clip.
                 var newest = all.Max(f => f.Modified.Date);
-                fresh = all.Where(f => f.Modified.Date == newest).ToList();
+                fresh = all.Where(f => f.Modified.Date > newest.AddDays(-FirstTimeDays)).ToList();
+                foreach (var f in fresh) if (f.Modified.Date < newest) older.Add(f.Path);
             }
             if (fresh.Count > 0) newFiles.Add(new CardFiles(card, fresh));
         }
@@ -74,7 +86,7 @@ public sealed class AutoCopy(ShootDropService service)
                 .Select(c => c with { Files = c.Files.Where(f => DateOnly.FromDateTime(f.Modified) == day).ToList() })
                 .Where(c => c.Files.Count > 0);
             foreach (var s in ClipTimeline.Build(ofDay, settings.TimelineBreak))
-                sessions.Add(new AutoSession(day, s, NameFor(s.First)));
+                sessions.Add(new AutoSession(day, s, NameFor(s.First)) { Older = s.Clips.All(c => older.Contains(c.File.Path)) });
         }
         return new AutoProposal(cards, sessions, newFiles);
     }

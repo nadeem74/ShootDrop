@@ -24,17 +24,17 @@ public sealed record ClipSession(IReadOnlyList<TimelineClip> Clips)
 /// <summary>
 /// The day's clips grouped into sessions wherever recording paused for at least the chosen break (default 1 hour), so the user can see
 /// "9 am – 1 pm, 2:30 – 5:45 pm, 8 – 11 pm" and give each group its own project. The user can merge
-/// two groups or start a new group at any clip. Only for a single day: a time of day can't tell days apart.
+/// two groups or start a new group at any clip. Works over several days too: each part lists its own files.
 /// </summary>
 public static class ClipTimeline
 {
-    /// <summary>Sessions for these cards' clips, or an empty list when there are none or they span several days.</summary>
+    /// <summary>Sessions for these cards' clips, oldest first (over one day or several), or an empty list when there are none.</summary>
     public static IReadOnlyList<ClipSession> Build(IEnumerable<CardFiles> cards, TimeSpan? minBreak = null)
     {
         var gap = minBreak ?? SessionSplitter.DefaultBreak;
         var clips = cards.SelectMany(c => c.Files.Select(f => new TimelineClip(c.Card.Name, f)))
             .OrderBy(c => c.Time).ThenBy(c => c.File.Path, StringComparer.Ordinal).ToList();
-        if (clips.Count == 0 || !IsSingleDay(clips)) return [];
+        if (clips.Count == 0) return [];
 
         var sessions = new List<ClipSession>();
         var current = new List<TimelineClip> { clips[0] };
@@ -95,7 +95,7 @@ public static class ClipTimeline
     public static IReadOnlyList<ProjectSplit> ToSplits(IReadOnlyList<ClipSession> sessions, IReadOnlyList<string> names)
     {
         if (names.Count != sessions.Count) throw new ArgumentException("One name per session.", nameof(names));
-        return sessions.Select((s, i) => new ProjectSplit(names[i].Trim(), s.Window)).ToList();
+        return sessions.Select((s, i) => new ProjectSplit(names[i].Trim(), s.Window) { Paths = s.Clips.Select(c => c.File.Path).ToList() }).ToList();
     }
 
     /// <summary>A stable fingerprint of the clips, so the app can keep the user's grouping while nothing changed.</summary>

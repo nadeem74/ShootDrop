@@ -2,6 +2,9 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
 
 namespace ShootDrop.App.Views.Controls;
 
@@ -30,37 +33,48 @@ public partial class DateButton : UserControl
     public bool CanClear { get; set; }
 
     private bool _syncing;
-
-    private Flyout Popup => (Flyout)Trigger.Flyout!;
+    private bool _picked;
 
     public DateButton()
     {
         InitializeComponent();
-        Picker.SelectedDatesChanged += (_, _) =>
+        Trigger.Click += (_, _) =>
         {
-            if (_syncing) return;
-            SelectedDate = Picker.SelectedDate;
-            Popup.Hide();
-        };
-        TodayButton.Click += (_, _) =>
-        {
-            SelectedDate = DateTime.Today;
-            Popup.Hide();
-        };
-        ClearButton.Click += (_, _) =>
-        {
-            SelectedDate = null;
-            Popup.Hide();
-        };
-        Popup.Opening += (_, _) =>
-        {
+            if (CalendarPanel.IsVisible) { Close(); return; }
             ClearButton.IsVisible = CanClear;
             _syncing = true;
             Picker.SelectedDate = SelectedDate;
             Picker.DisplayDate = SelectedDate ?? DateTime.Today;
             _syncing = false;
+            CalendarPanel.IsVisible = true;
         };
+        // A day is selected when the mouse goes down; close only when it comes up again, so the release
+        // doesn't land on whatever moves under the pointer once the calendar folds away.
+        Picker.SelectedDatesChanged += (_, _) =>
+        {
+            if (_syncing || Picker.SelectedDate is null) return;
+            SelectedDate = Picker.SelectedDate;
+            _picked = true;
+        };
+        Picker.AddHandler(PointerReleasedEvent, (_, _) =>
+        {
+            if (_picked) Dispatcher.UIThread.Post(Close);
+        }, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: true);
+        Picker.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter && _picked) Close();
+            if (e.Key == Key.Escape) Close();
+        };
+        TodayButton.Click += (_, _) => { SelectedDate = DateTime.Today; Close(); };
+        ClearButton.Click += (_, _) => { SelectedDate = null; Close(); };
+        CloseButton.Click += (_, _) => Close();
         Refresh();
+    }
+
+    private void Close()
+    {
+        _picked = false;
+        CalendarPanel.IsVisible = false;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
