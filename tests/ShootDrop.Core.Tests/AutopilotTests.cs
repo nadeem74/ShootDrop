@@ -91,8 +91,8 @@ public class AutopilotTests
     {
         var (service, settings, _) = Arrange(tmp);
         foreach (var p in pastProjects) Directory.CreateDirectory(Path.Combine(settings.ProjectsRoot, p));
-        var p = new AutoCopy(service).Propose(settings);
-        return NamingFacts.For(p with { Sessions = p.Sessions.Where(x => !x.Older).ToList() }, note, settings.ProjectsRoot);
+        var proposal = new AutoCopy(service).Propose(settings);
+        return NamingFacts.For(proposal with { Sessions = proposal.Sessions.Where(x => !x.Older).ToList() }, note, settings.ProjectsRoot);
     }
 
     [Theory]
