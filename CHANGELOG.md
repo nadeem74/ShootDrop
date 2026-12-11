@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.4.0 (2026-12-11)
+
+Everything since 0.2.0 (0.3.0 was never released separately).
+
 - The date name follows the dates you copy: "Yesterday" on 8 Dec gives "7 Dec 2026", last 3 days gives "6–8 Dec 2026"
   (was always today's date). A name you type stays as it is.
 - Fixed: the project name you type is kept when you go back and forth between screens (Ready window, Copy like last
