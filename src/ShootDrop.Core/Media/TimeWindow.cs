@@ -36,7 +36,14 @@ public sealed record TimeWindow(TimeOnly? From, TimeOnly? To)
 /// One part of a split copy: clips whose time falls in <see cref="Window"/> go to <see cref="ProjectName"/>.
 /// A null project name means "the project named in the main box".
 /// </summary>
-public sealed record ProjectSplit(string? ProjectName, TimeWindow Window);
+public sealed record ProjectSplit(string? ProjectName, TimeWindow Window)
+{
+    /// <summary>
+    /// The exact files of this part, when it comes from the timeline. Then files are matched by path, not by time of
+    /// day, so a timeline over several days (9 Dec and 11 Dec) splits correctly. Null for typed splits ("till 1 pm").
+    /// </summary>
+    public IReadOnlyList<string>? Paths { get; init; }
+}
 
 public static class ProjectSplits
 {
@@ -68,6 +75,18 @@ public static class ProjectSplits
     }
 
     /// <summary>Index of the first part whose window holds <paramref name="when"/>, or null if none does.</summary>
+    /// <summary>Which part a file belongs to: by its path when the parts list their files, else by its time.</summary>
+    public static int? Assign(IReadOnlyList<ProjectSplit> splits, SourceFile file)
+    {
+        if (splits.Any(s => s.Paths is not null))
+        {
+            for (var i = 0; i < splits.Count; i++)
+                if (splits[i].Paths?.Contains(file.Path, StringComparer.Ordinal) == true) return i;
+            return null;
+        }
+        return Assign(splits, file.Modified);
+    }
+
     public static int? Assign(IReadOnlyList<ProjectSplit> splits, DateTime when)
     {
         for (var i = 0; i < splits.Count; i++)

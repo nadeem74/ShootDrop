@@ -14,7 +14,9 @@ public sealed partial class AutoSessionRow(int index, AutoSession session) : Obs
     public AutoSession Session { get; } = session;
     public string Time { get; } = $"{session.First:HH:mm} – {session.Last:HH:mm}";
     public string Detail { get; } = $"{session.Day:ddd d MMM} · {session.ClipCount} clips · {Format.Bytes(session.TotalBytes)} · {string.Join(", ", session.Session.CardNames)}";
-    [ObservableProperty] private bool _included = true;
+    [ObservableProperty] private bool _included = !session.Older;
+    /// <summary>Shown for an earlier day from a card ShootDrop hasn't copied from before (starts unticked).</summary>
+    public string? OlderNote { get; } = session.Older ? "Earlier day: tick it to copy it too" : null;
     /// <summary>Starts empty: the person names each project. Left blank, it gets the date name shown as the hint.</summary>
     [ObservableProperty] private string _name = "";
     public string Placeholder { get; } = session.DefaultName;
@@ -87,13 +89,19 @@ public sealed partial class AutoPageViewModel : PageViewModel
             (Status, StatusIsProblem) = ($"{string.Join(", ", _proposal.UnknownCards.Select(c => c.Name))}: unknown device. Open More options to choose its folder.", true);
     }
 
-    private NamingFacts Facts() => NamingFacts.For(_proposal!, Note.Trim(), ctx.Settings.ProjectsRoot);
+    /// <summary>The ticked sessions, in order: the note's names are matched to these.</summary>
+    private List<AutoSessionRow> NamedRows() => Sessions.Where(r => r.Included).ToList();
+
+    private NamingFacts Facts() =>
+        NamingFacts.For(_proposal! with { Sessions = NamedRows().Select(r => r.Session).ToList() }, Note.Trim(), ctx.Settings.ProjectsRoot);
 
     private void Apply(NamingResult result)
     {
-        foreach (var row in Sessions)
+        var rows = NamedRows();
+        for (var i = 0; i < rows.Count; i++)
         {
-            var s = result.Names.FirstOrDefault(n => n.Session == row.Index);
+            var row = rows[i];
+            var s = result.Names.FirstOrDefault(n => n.Session == i);
             row.Name = s?.Name ?? "";
             row.Source = s is null ? "" : "from " + s.Source;
         }

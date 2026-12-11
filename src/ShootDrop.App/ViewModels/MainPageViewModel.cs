@@ -45,6 +45,10 @@ public sealed partial class CardItemViewModel : ObservableObject
 
     public DetectedCard Card { get; }
     public string Name => Card.Name;
+
+    /// <summary>Opens the card in Finder (or the file manager), e.g. to look at a clip yourself.</summary>
+    [RelayCommand] private void OpenInFinder() => _owner.OpenFolder(Card.Volume.Path);
+
     public bool IsMic => Card.Profile?.Id == "dji-mic";
     public bool IsUnknown => Card.Profile is null;
     public string Device => Card.Profile is { } p ? $"{p.Name} → {Format.Folder(_owner.FolderFor(Card))}"
@@ -257,6 +261,8 @@ public sealed partial class MainPageViewModel : PageViewModel
         ProjectName = _ctx.DefaultNameFor(CurrentDate());
         _syncingNames = false;
     }
+
+    internal void OpenFolder(string path) => _ctx.Platform.OpenFolder(path);
 
     private string Name() => string.IsNullOrWhiteSpace(ProjectName) ? _ctx.DefaultNameFor(CurrentDate()) : ProjectName.Trim();
 

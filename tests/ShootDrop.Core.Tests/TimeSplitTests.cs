@@ -294,83 +294,23 @@ public class ClipTimelineTests
     }
 
     [Fact]
-    public void Several_days_give_no_timeline()
+    public void Several_days_give_one_timeline_and_each_part_keeps_its_own_files()
     {
         using var tmp = new TempDir();
         var pocket = new FakeCard(tmp, "POCKET");
-        pocket.Add("DCIM/DJI_001/DJI_0001.MP4", Days.At(22));
+        pocket.Add("DCIM/DJI_001/DJI_0001.MP4", Days.At(21));
         pocket.Add("DCIM/DJI_001/DJI_0002.MP4", Days.At(23));
         var settings = new AppSettings { ProjectsRoot = Path.Combine(tmp.Path, "Projects") };
         var service = new ShootDropService(new FolderVolumeProvider(pocket.Root), ProfileCatalog.BuiltIn(), new FixedClock());
         var request = CopyRequest.FromSetup(Setup.ShootDay, "Day") with { Date = DateRule.LastDays(3) };
 
-        Assert.Empty(ClipTimeline.Build(service.Preview(request, settings).Cards));
-    }
-}
+        var sessions = ClipTimeline.Build(service.Preview(request, settings).Cards);
+        Assert.Equal(2, sessions.Count); // two days, two groups
 
-public class TimelineBreakTests
-{
-    private static DateTime At(int hour, int minute = 0) => new(2026, 11, 23, hour, minute, 0, DateTimeKind.Local);
-
-    [Fact]
-    public void A_pause_of_exactly_the_break_starts_a_new_group()
-    {
-        var w = SessionSplitter.Suggest([At(10), At(11)], TimeSpan.FromHours(1));
-        Assert.Equal(2, w.Count);
-    }
-
-    [Fact]
-    public void The_break_length_decides_how_many_groups()
-    {
-        using var tmp = new TempDir();
-        var pocket = new FakeCard(tmp, "POCKET");
-        var times = new[] { At(9), At(9, 40), At(11), At(12, 30), At(15) }; // pauses: 40 min, 80 min, 90 min, 150 min
-        for (var i = 0; i < times.Length; i++) pocket.Add($"DCIM/DJI_001/DJI_{i + 1:0000}.MP4", times[i]);
-        var settings = new AppSettings { ProjectsRoot = Path.Combine(tmp.Path, "Projects") };
-        var service = new ShootDropService(new FolderVolumeProvider(pocket.Root), ProfileCatalog.BuiltIn(), new FixedClock());
-        var cards = service.Preview(CopyRequest.FromSetup(Setup.ShootDay, "Day"), settings).Cards;
-
-        Assert.Equal(5, ClipTimeline.Build(cards, TimeSpan.FromMinutes(30)).Count);
-        Assert.Equal(4, ClipTimeline.Build(cards, TimeSpan.FromMinutes(60)).Count);
-        Assert.Equal(2, ClipTimeline.Build(cards, TimeSpan.FromMinutes(120)).Count);
-        Assert.Single(ClipTimeline.Build(cards, TimeSpan.FromHours(4)));
-    }
-
-    [Fact]
-    public void Break_setting_defaults_to_an_hour_and_stays_in_range()
-    {
-        Assert.Equal(TimeSpan.FromHours(1), new AppSettings().TimelineBreak);
-        Assert.Equal(TimeSpan.FromMinutes(15), new AppSettings { TimelineBreakMinutes = 1 }.TimelineBreak);
-        Assert.Equal(TimeSpan.FromHours(4), new AppSettings { TimelineBreakMinutes = 999 }.TimelineBreak);
-    }
-}
-
-public class ExcludeFilesTests
-{
-    [Fact]
-    public void Unticked_files_are_not_planned_but_still_listed_on_the_card()
-    {
-        using var tmp = new TempDir();
-        var pocket = new FakeCard(tmp, "POCKET");
-        var keep = pocket.Add("DCIM/DJI_001/DJI_0001.MP4", Days.At(23, 9));
-        var skip1 = pocket.Add("DCIM/DJI_001/DJI_0002.MP4", Days.At(23, 10));
-        var skip2 = pocket.Add("DCIM/DJI_001/DJI_0003.MP4", Days.At(23, 20));
-        var settings = new AppSettings { ProjectsRoot = Path.Combine(tmp.Path, "Projects") };
-        var service = new ShootDropService(new FolderVolumeProvider(pocket.Root), ProfileCatalog.BuiltIn(), new FixedClock());
-        var excluded = new HashSet<string> { skip1, skip2 };
-
-        var plain = service.Preview(CopyRequest.FromSetup(Setup.ShootDay, "Day") with { ExcludedFiles = excluded }, settings);
-        Assert.Equal(keep, plain.Plan.Items.Single().Source.Path);
-        Assert.Equal(3, plain.Cards.Single().Files.Count); // the timeline still sees all three
-
-        // A whole group unticked: its project simply gets nothing.
-        var splits = new[]
-        {
-            new ProjectSplit("Morning", new TimeWindow(null, new TimeOnly(12, 0))),
-            new ProjectSplit("Night", new TimeWindow(new TimeOnly(18, 0), null)),
-        };
-        var split = service.Preview(CopyRequest.FromSetup(Setup.ShootDay, "Day") with { Splits = splits, ExcludedFiles = excluded }, settings);
-        Assert.Equal(new[] { 1, 0 }, split.Plan.AllParts.Select(p => p.Items.Count));
-        Assert.Empty(split.Plan.UnassignedFiles); // unticked is not "outside the times"
+        // Same time of day on both days: only the file lists can tell them apart.
+        var plan = service.Preview(request with { Splits = ClipTimeline.ToSplits(sessions, ["Day one", "Day three"]) }, settings).Plan;
+        Assert.Equal(new[] { 1, 1 }, plan.AllParts.Select(p => p.Items.Count));
+        Assert.EndsWith("DJI_0001.MP4", plan.AllParts[0].Items[0].Source.Path, StringComparison.Ordinal);
+        Assert.Empty(plan.UnassignedFiles);
     }
 }

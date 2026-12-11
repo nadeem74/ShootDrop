@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Fixed: the date picker no longer closes as soon as you click it. The calendar now opens right below the date.
+- Several days at once: the timeline now works over a date range (e.g. 9 Dec and 11 Dec), each group labelled with its
+  day, and each group still goes to its own project. The autopilot screen also lists the earlier days of the past week
+  the first time it sees a card; those start unticked, so tick them to copy them too.
+- Clip thumbnails in the timeline's file list (macOS, via Quick Look). Click one for a quick preview.
+- "Open in Finder" on each card in Cards found.
+
 ## 0.4.0 (2026-12-11)
 
 Everything since 0.2.0 (0.3.0 was never released separately).

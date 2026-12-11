@@ -18,6 +18,8 @@ static class AutoCommand
         }
 
         if (note is not null) settings.ShootNote = note;
+        // Earlier days from a card never copied before are listed but left out unless named on the command line later.
+        var skipped = proposal.Sessions.Select((s, i) => (s, i)).Where(x => x.s.Older).Select(x => x.i).ToHashSet();
         var facts = NamingFacts.For(proposal, settings.ShootNote, settings.ProjectsRoot);
         var naming = SessionNamer.FromNote(facts);
         if (useAgent)
@@ -34,15 +36,16 @@ static class AutoCommand
             var s = proposal.Sessions[i];
             var name = naming.NameFor(i) ?? s.DefaultName;
             names.Add(name);
-            Console.WriteLine($"  {i + 1}. {AutoCopy.Describe(s)}  →  {name}");
+            Console.WriteLine($"  {i + 1}. {AutoCopy.Describe(s)}  →  {(s.Older ? "(earlier day, skipped)" : name)}");
         }
         foreach (var line in naming.Trace) Console.WriteLine("     · " + line);
 
-        var storage = StorageCheck.Evaluate(settings.ProjectsRoot, proposal.TotalBytes, StorageCheck.FreeBytes, Directory.Exists);
+        var storage = StorageCheck.Evaluate(settings.ProjectsRoot, proposal.Sessions.Where(x => !x.Older).Sum(x => x.TotalBytes), StorageCheck.FreeBytes, Directory.Exists);
         Console.WriteLine(storage.Message);
         if (storage.Blocks) return 1;
 
-        var preview = auto.Preview(proposal, names, new HashSet<int>(), settings);
+        if (skipped.Count == proposal.Sessions.Count) { Console.WriteLine("Only earlier days found; copy them from the app."); return 0; }
+        var preview = auto.Preview(proposal, names, skipped, settings);
         if (!preview.Plan.CanRun)
         {
             Console.Error.WriteLine("Some cards have no folder yet: " + string.Join(", ", preview.Plan.Unrouted.Select(c => c.Name)) + ". Set them up in the app first.");

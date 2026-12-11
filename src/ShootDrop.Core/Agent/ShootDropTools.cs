@@ -54,6 +54,7 @@ public sealed class ShootDropTools(ShootDropService service, AppSettings setting
                     ["session"] = i,
                     ["summary"] = AutoCopy.Describe(s),
                     ["defaultName"] = s.DefaultName,
+                    ["older"] = s.Older,
                     ["cards"] = string.Join(", ", s.Session.CardNames),
                 }).ToArray()).ToJsonString();
             }
@@ -73,6 +74,9 @@ public sealed class ShootDropTools(ShootDropService service, AppSettings setting
                 if (status.Blocks) return "Not copied: " + status.Message;
                 var names = (input?["names"] as JsonArray)?.Select(n => n?.GetValue<string>()).ToList() ?? [];
                 var skip = (input?["skip"] as JsonArray)?.Select(n => n!.GetValue<int>()).ToHashSet() ?? [];
+                // Earlier days from a card never copied before are only copied when named.
+                for (var i = 0; i < p.Sessions.Count; i++)
+                    if (p.Sessions[i].Older && (i >= names.Count || string.IsNullOrWhiteSpace(names[i]))) skip.Add(i);
                 var preview = auto.Preview(p, names, skip, settings);
                 if (!preview.Plan.CanRun) return "Not copied: choose a folder for " + string.Join(", ", preview.Plan.Unrouted.Select(c => c.Name)) + " in the app first.";
                 var result = await service.RunAsync(preview, settings, null, ct).ConfigureAwait(false);

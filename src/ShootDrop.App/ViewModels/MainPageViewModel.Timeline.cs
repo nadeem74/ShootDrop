@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ShootDrop.App.Services;
@@ -20,7 +21,21 @@ public sealed partial class TimelineClipItem(string path, string time, string na
     public bool CanSplit { get; } = canSplit;
     public IRelayCommand SplitHereCommand { get; } = new RelayCommand(split);
 
+    /// <summary>Quick Look on the clip (macOS), the default player elsewhere.</summary>
+    [RelayCommand] private void Preview() => Thumbnails.Preview(Path);
+
     [ObservableProperty] private bool _included = included;
+    [ObservableProperty] private Bitmap? _thumbnail;
+    private bool _thumbRequested;
+
+    /// <summary>Loads the thumbnail once, when the clip list is first shown.</summary>
+    public async void LoadThumbnail()
+    {
+        if (_thumbRequested) return;
+        _thumbRequested = true;
+        var bmp = await Thumbnails.GetAsync(Path);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => Thumbnail = bmp);
+    }
 
     partial void OnIncludedChanged(bool value) => setIncluded(Path, value);
 }
@@ -36,7 +51,7 @@ public sealed partial class TimelineSession : ObservableObject
 
     public TimelineSession(int index, ClipSession session, string name, IBrush color, double left, double width,
         bool canMergeNext, Action<int> merge, Action<int, string> renamed, Func<int, int, bool> canSplit, Action<int, int> split,
-        Func<string, bool> isIncluded, Action<IEnumerable<string>, bool> setManyIncluded)
+        Func<string, bool> isIncluded, Action<IEnumerable<string>, bool> setManyIncluded, bool showDay = false)
     {
         _setManyIncluded = setManyIncluded;
         _totalBytes = session.TotalBytes;
@@ -47,9 +62,10 @@ public sealed partial class TimelineSession : ObservableObject
         Color = color;
         BarMargin = new Avalonia.Thickness(left, 0, 0, 0);
         BarWidth = Math.Max(width, 6);
-        TimeText = session.Clips.Count == 1
+        var day = showDay ? session.First.ToString("ddd d MMM", System.Globalization.CultureInfo.CurrentCulture) + ", " : "";
+        TimeText = day + (session.Clips.Count == 1
             ? TimeWindow.Format(TimeOnly.FromDateTime(session.First))
-            : $"{TimeWindow.Format(TimeOnly.FromDateTime(session.First))} – {TimeWindow.Format(TimeOnly.FromDateTime(session.Last))}";
+            : $"{TimeWindow.Format(TimeOnly.FromDateTime(session.First))} – {TimeWindow.Format(TimeOnly.FromDateTime(session.Last))}");
 
         CanMergeNext = canMergeNext;
         MergeNextCommand = new RelayCommand(() => merge(index));
@@ -118,7 +134,11 @@ public sealed partial class TimelineSession : ObservableObject
 
     partial void OnNameChanged(string value) => _renamed(Index, value);
 
-    partial void OnShowClipsChanged(bool value) => OnPropertyChanged(nameof(ShowClipsText));
+    partial void OnShowClipsChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowClipsText));
+        if (value) foreach (var c in Clips) c.LoadThumbnail();
+    }
 
     [RelayCommand] private void ToggleClips() => ShowClips = !ShowClips;
 }
@@ -214,8 +234,7 @@ public sealed partial class MainPageViewModel
         HasTimelineClips = sessions.Count > 0;
         TimelineNote = sessions.Count switch
         {
-            0 when !IsSingleDayChoice() => "Pick one day to see its timeline.",
-            0 => "No clips on this day with these choices.",
+            0 => "No clips on these days with these choices.",
             1 => $"One group: no pause of {BreakText} or more. Move the slider left to split shorter pauses.",
             var n => $"{n} groups, split wherever recording paused for {BreakText} or more.",
         };
@@ -228,8 +247,10 @@ public sealed partial class MainPageViewModel
         var start = sessions[0].First;
         var end = sessions[^1].Last;
         var span = Math.Max((end - start).TotalMinutes, 1);
-        TimelineStart = TimeWindow.Format(TimeOnly.FromDateTime(start));
-        TimelineEnd = TimeWindow.Format(TimeOnly.FromDateTime(end));
+        var multiDay = start.Date != end.Date;
+        string Label(DateTime t) => (multiDay ? t.ToString("ddd d MMM ", System.Globalization.CultureInfo.CurrentCulture) : "") + TimeWindow.Format(TimeOnly.FromDateTime(t));
+        TimelineStart = Label(start);
+        TimelineEnd = Label(end);
         var usable = TimelineWidth - 6;
         for (var i = 0; i < sessions.Count; i++)
         {
@@ -239,15 +260,9 @@ public sealed partial class MainPageViewModel
             Sessions.Add(new TimelineSession(i, s, _sessionNames[i], Palette[i % Palette.Length], left, width,
                 i < sessions.Count - 1, MergeSession, RenameSession,
                 (si, ci) => ClipTimeline.CanSplitBefore(_sessions, si, ci), SplitSession,
-                path => !_excluded.Contains(path), SetIncluded));
+                path => !_excluded.Contains(path), SetIncluded, multiDay));
         }
         if (TimelineOn) UseTimelineSplits();
-    }
-
-    private bool IsSingleDayChoice()
-    {
-        var (from, to) = CurrentDate().Resolve(_ctx.Today);
-        return from == to;
     }
 
     /// <summary>Typed splits ("till 1 pm into A…") are listed only when the timeline isn't in charge.</summary>
