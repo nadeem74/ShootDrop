@@ -218,4 +218,21 @@ public class CopyTests
     {
         public void Report(CopyProgress value) => onReport(value);
     }
+
+    [Fact]
+    public void A_saved_setup_can_be_deleted_and_survives_a_restart_deleted()
+    {
+        using var tmp = new TempDir();
+        var store = new SettingsStore(Path.Combine(tmp.Path, "settings.json"));
+        var s = new AppSettings();
+        s.SaveSetup(new Setup("test", null, DateRule.Today, [FileKind.Video]));
+
+        var removed = s.RemoveSetup("TEST");
+        store.Save(s);
+
+        Assert.Equal("test", removed?.Name);
+        Assert.Null(store.Load().FindSetup("test"));
+        Assert.Null(s.RemoveSetup("test")); // nothing left to delete
+    }
+
 }

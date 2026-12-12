@@ -12,14 +12,16 @@ namespace ShootDrop.App.ViewModels;
 
 public sealed partial class SetupChip : ObservableObject
 {
-    public SetupChip(string name, Action<SetupChip> use)
+    public SetupChip(string name, Action<SetupChip> use, Action<SetupChip> remove)
     {
         Name = name;
         UseCommand = new RelayCommand(() => use(this));
+        RemoveCommand = new RelayCommand(() => remove(this));
     }
 
     public string Name { get; }
     public IRelayCommand UseCommand { get; }
+    public IRelayCommand RemoveCommand { get; }
     [ObservableProperty] private bool _isActive;
 }
 
@@ -514,7 +516,23 @@ public sealed partial class MainPageViewModel : PageViewModel
     private void LoadSetupChips()
     {
         Setups.Clear();
-        foreach (var s in _ctx.Settings.Setups) Setups.Add(new SetupChip(s.Name, UseSetup));
+        foreach (var s in _ctx.Settings.Setups) Setups.Add(new SetupChip(s.Name, UseSetup, RemoveSetup));
+    }
+
+    /// <summary>Deletes a saved setup, with Undo for a few seconds in case it was a slip.</summary>
+    private void RemoveSetup(SetupChip chip)
+    {
+        var removed = _ctx.Settings.RemoveSetup(chip.Name);
+        if (removed is null) return;
+        var index = Setups.IndexOf(chip);
+        _ctx.Save();
+        Setups.Remove(chip);
+        _ctx.Shell.ShowToast($"Deleted setup “{removed.Name}”", "Undo", () =>
+        {
+            _ctx.Settings.Setups.Insert(Math.Clamp(index, 0, _ctx.Settings.Setups.Count), removed);
+            _ctx.Save();
+            LoadSetupChips();
+        });
     }
 
     private void UseSetup(SetupChip chip)

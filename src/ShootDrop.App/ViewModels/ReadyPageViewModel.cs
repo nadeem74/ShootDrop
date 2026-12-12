@@ -86,6 +86,17 @@ public sealed partial class ReadyPageViewModel : PageViewModel
     /// <summary>Coming back to a kept screen: take over dates and name changed in More options meanwhile.</summary>
     private void CatchUp()
     {
+        // Setups saved or deleted in More options meanwhile.
+        var names = _ctx.Settings.Setups.Select(x => x.Name).ToList();
+        if (!SetupNames.Skip(1).SequenceEqual(names))
+        {
+            var selected = SelectedSetup;
+            SetupNames.Clear();
+            SetupNames.Add(LastUsed);
+            foreach (var n in names) SetupNames.Add(n);
+            SelectedSetup = selected is not null && SetupNames.Contains(selected) ? selected : LastUsed;
+        }
+
         var wanted = _ctx.DateDraft;
         var current = DateIndex == 0 ? null : EffectiveSetup().Date;
         if (wanted != current)

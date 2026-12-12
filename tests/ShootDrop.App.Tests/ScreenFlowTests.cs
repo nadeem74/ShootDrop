@@ -180,4 +180,30 @@ public sealed class ScreenFlowTests
 
         Assert.Contains("Cafe review", review.Title);
     }
+
+    [AvaloniaFact]
+    public async Task A_saved_setup_can_be_deleted_and_undone_and_the_first_screen_follows()
+    {
+        using var h = new Harness();
+        h.Shell.GoReady();
+        var ready = (ReadyPageViewModel)h.Shell.Current!;
+        var main = await OpenMoreOptions(h);
+        main.NewSetupName = "Market day";
+        main.SaveSetupCommand.Execute(null);
+        Assert.Contains(main.Setups, c => c.Name == "Market day");
+
+        main.Setups.First(c => c.Name == "Market day").RemoveCommand.Execute(null);
+        Assert.DoesNotContain(main.Setups, c => c.Name == "Market day");
+        Assert.Null(h.Ctx.Settings.FindSetup("Market day"));
+        h.Shell.GoReady();
+        Assert.DoesNotContain("Market day", ready.SetupNames);
+
+        h.Shell.GoMain();
+        main.Setups.First().RemoveCommand.Execute(null); // delete "Shoot day", then change our mind
+        Assert.Equal("Undo", h.Shell.ToastAction);
+        h.Shell.ToastActCommand.Execute(null);
+        Assert.NotNull(h.Ctx.Settings.FindSetup("Shoot day"));
+        Assert.Contains(main.Setups, c => c.Name == "Shoot day");
+    }
+
 }

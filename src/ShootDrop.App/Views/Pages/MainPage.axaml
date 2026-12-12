@@ -52,7 +52,11 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SetupChip">
-                      <Button Classes="chip" Classes.active="{Binding IsActive}" Content="{Binding Name}" Command="{Binding UseCommand}" />
+                      <StackPanel Orientation="Horizontal" Margin="0,0,8,8">
+                        <Button Classes="chip" Classes.active="{Binding IsActive}" Content="{Binding Name}" Command="{Binding UseCommand}" Margin="0" />
+                        <Button Classes="remove" Content="×" Command="{Binding RemoveCommand}" Margin="0" Padding="6,2"
+                                ToolTip.Tip="Delete this saved setup" />
+                      </StackPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>

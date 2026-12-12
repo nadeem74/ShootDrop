@@ -93,6 +93,14 @@ public sealed class AppSettings
             ? CurrentSetup
             : Setups.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>Deletes a saved setup. Returns it (to undo with <see cref="SaveSetup"/>), or null if there was none.</summary>
+    public Setup? RemoveSetup(string name)
+    {
+        var setup = Setups.FirstOrDefault(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (setup is not null) Setups.Remove(setup);
+        return setup;
+    }
+
     public void SaveSetup(Setup setup)
     {
         Setups.RemoveAll(s => s.Name.Equals(setup.Name, StringComparison.OrdinalIgnoreCase));

@@ -18,6 +18,7 @@ Two layers. Both must pass before a version is tagged.
   - after a copy, the next copy starts fresh (name and dates reset)
   - a copy never changes anything on the card
   - Review shows the name you typed
+  - a saved setup can be deleted (and undone), and the first screen's list follows
 
 Rule: every bug found by hand gets a test here first, then the fix. If the test can't be written, say why in the PR.
 

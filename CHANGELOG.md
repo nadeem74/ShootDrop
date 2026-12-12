@@ -9,6 +9,7 @@
 - More options is now a proper button under Copy now (blue outline, so it never looks disabled), and Ready window
   in More options uses the same style.
 - More options always opens at one tidy size (1112 × 826) instead of a remembered, oversized one.
+- Saved setups can be deleted: click the × next to one in More options (Undo for a few seconds).
 - New: app flow tests (`tests/ShootDrop.App.Tests`) click through the screens on every pull request, plus a
   release checklist in `docs/TESTING.md`.
 
