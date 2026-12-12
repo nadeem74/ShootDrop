@@ -45,6 +45,7 @@ public sealed partial class ReadyPageViewModel : PageViewModel
         SetupNames.Add(LastUsed);
         foreach (var s in ctx.Settings.Setups) SetupNames.Add(s.Name);
         _selectedSetup = LastUsed;
+        RestoreDates();
         _projectName = ctx.NameFor(EffectiveSetup().Date);
     }
 
@@ -68,12 +69,37 @@ public sealed partial class ReadyPageViewModel : PageViewModel
     partial void OnDateIndexChanged(int value)
     {
         if (value == PickIndex && PickFrom is null) PickFrom = _ctx.Today.ToDateTime(TimeOnly.MinValue);
+        ShareDates();
         _ = RefreshAsync();
     }
 
-    partial void OnPickFromChanged(DateTime? value) => _ = RefreshAsync();
+    partial void OnPickFromChanged(DateTime? value) { ShareDates(); _ = RefreshAsync(); }
 
-    partial void OnPickToChanged(DateTime? value) => _ = RefreshAsync();
+    partial void OnPickToChanged(DateTime? value) { ShareDates(); _ = RefreshAsync(); }
+
+    /// <summary>Hands the picked dates to More options (and back), so switching screens keeps them.</summary>
+    private void ShareDates()
+    {
+        _ctx.DateDraft = DateIndex == 0 ? null : EffectiveSetup().Date;
+    }
+
+    /// <summary>Shows the dates picked on the other screen, if any. Called from the constructor: sets fields only.</summary>
+    private void RestoreDates()
+    {
+        if (_ctx.DateDraft is not { } d) return;
+        switch (d.Kind)
+        {
+            case DateRuleKind.Today: _dateIndex = 1; break;
+            case DateRuleKind.Yesterday: _dateIndex = 2; break;
+            case DateRuleKind.LastDays when d.Days == 3: _dateIndex = 3; break;
+            default:
+                var (from, to) = d.Resolve(_ctx.Today);
+                _pickFrom = from.ToDateTime(TimeOnly.MinValue);
+                _pickTo = to == from ? null : to.ToDateTime(TimeOnly.MinValue);
+                _dateIndex = PickIndex;
+                break;
+        }
+    }
 
     /// <summary>The chosen setup with the date choice from this window applied.</summary>
     private Setup EffectiveSetup()

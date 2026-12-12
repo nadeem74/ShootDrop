@@ -109,6 +109,7 @@ public sealed partial class MainPageViewModel : PageViewModel
         _smartOn = ctx.Settings.SmartBoxOn;
         _projectName = "";
         ApplySetupFields(setup);
+        if (ctx.DateDraft is { } picked) SetDate(picked); // dates picked in the Ready window carry over
         _projectName = ctx.NameFor(CurrentDate());
         _quickProjectName = ctx.NameFor(setup.Date);
         foreach (var t in new[] { "all cards, yesterday for Sinhagad trip", "Pocket only, last 3 days", "audio only today", "kal ka sab footage with photos", "yesterday till 1 pm into A, till 6 pm into B" })
@@ -394,10 +395,17 @@ public sealed partial class MainPageViewModel : PageViewModel
     {
         // Start the calendar on today rather than an empty box.
         if (value == (int)DateMode.Custom && CustomFrom is null) CustomFrom = _ctx.Today.ToDateTime(TimeOnly.MinValue);
+        ShareDates();
         Recompute();
     }
-    partial void OnCustomFromChanged(DateTime? value) => Recompute();
-    partial void OnCustomToChanged(DateTime? value) => Recompute();
+    partial void OnCustomFromChanged(DateTime? value) { ShareDates(); Recompute(); }
+    partial void OnCustomToChanged(DateTime? value) { ShareDates(); Recompute(); }
+
+    /// <summary>Hands the picked dates back to the Ready window, so switching screens keeps them.</summary>
+    private void ShareDates()
+    {
+        if (!_loading) _ctx.DateDraft = CurrentDate();
+    }
     partial void OnVideoChanged(bool value) => Recompute();
     partial void OnAudioChanged(bool value) => Recompute();
     partial void OnPhotosChanged(bool value) => Recompute();

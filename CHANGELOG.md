@@ -4,6 +4,7 @@
 
 ## 0.4.1 (2026-12-12)
 
+- The dates you pick in the Ready window carry over to More options and back.
 - iPhone: a locked phone no longer counts as "no videos"; ShootDrop waits for you to unlock it. The first import
   brings in the past week (earlier days start unticked), not only the latest day. "Nothing new" now says why.
 - The window glides between the small Ready window and the full window (about 0.2 s) instead of jumping.
