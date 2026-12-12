@@ -17,6 +17,12 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
     private bool _busy;
     private DateTime _startedUtc;
 
+    /// <summary>
+    /// True while an iPhone is plugged in. The "iPhone" card is shown only then: unplug the phone and it disappears
+    /// like a card would. Videos already brought in stay staged, so plugging it in again doesn't fetch them twice.
+    /// </summary>
+    public bool Connected { get; private set; }
+
     /// <summary>True when the helper is installed (macOS app bundle).</summary>
     public bool Available => _helper is not null;
 
@@ -27,16 +33,19 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
         // An iPhone already plugged in when ShootDrop starts (e.g. at login) isn't "new": no pop-up for it,
         // the same rule as for cards. Use the menu bar's "Copy from iPhone" for that.
         _startedUtc = DateTime.UtcNow;
-        _watch = _helper?.Watch((added, device) =>
+        _watch = _helper?.Watch((added, device) => Dispatcher.UIThread.Post(() =>
         {
-            if (added && DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(10)) Dispatcher.UIThread.Post(() => _ = ImportAsync());
-        });
+            Connected = added;
+            ctx.Monitor.Refresh(); // show or hide the iPhone card now
+            if (added && DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(10)) _ = ImportAsync();
+        }));
     }
 
     /// <summary>Brings the iPhone's new videos in, then refreshes the cards so the autopilot screen opens.</summary>
     public async Task ImportAsync()
     {
         if (_busy || _helper is null || ctx.Settings.ProjectsRoot.Length == 0) return;
+        Connected = true; // asked for by hand: the helper finds out if it really is there
         _busy = true;
         ctx.Background?.ShowWindow();
         try

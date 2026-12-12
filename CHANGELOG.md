@@ -4,6 +4,8 @@
 
 ## 0.4.1 (2026-12-12)
 
+- The iPhone card shows only while the iPhone is plugged in, like a card. Videos already brought in are kept, so
+  plugging it in again doesn't fetch them twice.
 - The dates you pick in the Ready window carry over to More options and back.
 - iPhone: a locked phone no longer counts as "no videos"; ShootDrop waits for you to unlock it. The first import
   brings in the past week (earlier days start unticked), not only the latest day. "Nothing new" now says why.
