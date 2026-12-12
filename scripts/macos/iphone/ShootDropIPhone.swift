@@ -75,7 +75,7 @@ final class Reader: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
     func cameraDevice(_ camera: ICCameraDevice, didRenameItems items: [ICCameraItem]) {}
     func cameraDeviceDidChangeCapability(_ camera: ICCameraDevice) {}
     func cameraDevice(_ camera: ICCameraDevice, didReceivePTPEvent eventData: Data) {}
-    func cameraDeviceDidRemoveAccessRestriction(_ device: ICDevice) {}
+    func cameraDeviceDidRemoveAccessRestriction(_ device: ICDevice) { emit(["status": "unlocked"]) }
     func cameraDeviceDidEnableAccessRestriction(_ device: ICDevice) { locked() }
 
     func locked() {
@@ -83,6 +83,12 @@ final class Reader: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDelegate {
     }
 
     func deviceDidBecomeReady(withCompleteContentCatalog camera: ICCameraDevice) {
+        // A locked (or not yet trusted) iPhone reports an empty catalog. That isn't "no videos": wait for the unlock,
+        // after which the catalog is sent again with everything in it. The 180 s timeout still applies.
+        if camera.isAccessRestrictedAppleDevice || (camera.mediaFiles ?? []).isEmpty {
+            locked()
+            return
+        }
         let videos = (camera.mediaFiles ?? []).compactMap { $0 as? ICCameraFile }.filter(isVideo)
         if mode == "list" {
             for f in videos {

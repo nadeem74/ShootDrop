@@ -60,14 +60,16 @@ public static class PhoneImport
 
     /// <summary>
     /// Which videos to bring in, by the same rule as cards: recorded after the last autopilot copy from the iPhone,
-    /// or, the first time, only the most recent recording day. Clips already staged are left out.
+    /// or, the first time, the week up to the newest video (earlier days then start unticked on the screen).
+    /// Clips already staged are left out.
     /// </summary>
     public static IReadOnlyList<PhoneClip> SelectNew(IReadOnlyList<PhoneClip> clips, AppSettings settings, IReadOnlySet<string>? alreadyStaged = null)
     {
         if (clips.Count == 0) return [];
+        var newest = clips.Max(x => x.Recorded).Date;
         IEnumerable<PhoneClip> fresh = settings.AutoCopiedUpTo.TryGetValue(CardName, out var mark)
             ? clips.Where(c => c.Recorded > mark)
-            : clips.Where(c => c.Recorded.Date == clips.Max(x => x.Recorded).Date);
+            : clips.Where(c => c.Recorded.Date > newest.AddDays(-Autopilot.AutoCopy.FirstTimeDays)); // past week, like cards
         if (alreadyStaged is { Count: > 0 }) fresh = fresh.Where(c => !alreadyStaged.Contains(c.Name + "|" + c.Size));
         return fresh.OrderBy(c => c.Recorded).ToList();
     }
