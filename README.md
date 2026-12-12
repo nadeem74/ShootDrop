@@ -57,7 +57,8 @@ with a checksum. Your cards are only ever read.
 <td width="62%" valign="top"><img src="docs/images/screens/done.jpg" alt="Done: 14 of 14 files copied and verified into four projects" width="100%"><br><b>Done, all verified</b><br><sub>Four projects from one day, every file re-read and matched. A Mac notification tells you when it's finished.</sub></td>
 </tr>
 </table>
-<sub>Real screenshots of v0.4 (demo with fake cards).</sub>
+<p><img src="docs/images/screens/timeline.jpg" alt="Timeline over two days with clip thumbnails" width="100%"><br><b>Several days, one timeline</b><br><sub>Shoots from 11 and 12 Dec, each its own group and project. Clip thumbnails (click for a quick preview), iPhone over USB as a card, Open in Finder on every card.</sub></p>
+<sub>Real screenshots of v0.4.</sub>
 
 ### The design it started from
 
