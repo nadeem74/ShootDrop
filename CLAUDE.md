@@ -33,6 +33,7 @@ dotnet run --project src/ShootDrop.Cli -- help
 - `src/ShootDrop.Platform.Mac`: macOS-only interop (global shortcut, login item, Dock icon). ADR-006.
 - `src/ShootDrop.App`: Avalonia app. `Services/BackgroundController` runs the menu bar, shortcut and card arrival. ShellViewModel hosts pages: Welcome, Ready, Main, Review, Copying, Done, Settings.
 - `tests/ShootDrop.Core.Tests`: xUnit with fake cards in temp folders (`FakeCard.cs`).
+- `tests/ShootDrop.App.Tests`: screen flows on Avalonia headless (`Harness` in TestApp.cs). Every UI bug gets a test here. See `docs/TESTING.md`.
 - `profiles/*.json`: camera profiles, embedded into Core.
 - `docs/adr`: decisions. `docs/PRD.md`: requirements and status. `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/AI.md`, `docs/AGENTS-GUIDE.md` (agent plan, ADR-008).
 

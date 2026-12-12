@@ -4,6 +4,9 @@
 
 - Going to Review (or Settings) and back keeps everything you typed and ticked: project and group names, cards,
   dates and the timeline. The screens start fresh again after a copy.
+- New: app flow tests (`tests/ShootDrop.App.Tests`) click through the screens on every pull request, plus a
+  release checklist in `docs/TESTING.md`.
+
 ## 0.4.1 (2026-12-12)
 
 - The iPhone card shows only while the iPhone is plugged in, like a card. Videos already brought in are kept, so
