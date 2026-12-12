@@ -61,6 +61,12 @@ public sealed class ShootDropContext
     /// </summary>
     public string? ProjectNameDraft { get; set; }
 
+    /// <summary>
+    /// The dates picked on a screen (Ready window or More options), shared so switching screens keeps them.
+    /// Null means "the setup's own dates". Cleared after a copy.
+    /// </summary>
+    public DateRule? DateDraft { get; set; }
+
     /// <summary>The date name for these dates, e.g. "7 Dec 2026" when copying yesterday.</summary>
     public string DefaultNameFor(DateRule dates) => ShootDropService.DefaultProjectName(dates, Today);
 

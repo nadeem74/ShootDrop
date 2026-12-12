@@ -86,26 +86,64 @@ public partial class MainWindow : Window
             h = Math.Min(settings.WindowHeight >= FullMinHeight ? settings.WindowHeight : FullHeight, maxH);
         }
 
-        _applying = true;
         // Keep the window's top edge and horizontal centre where they are, so it grows or shrinks in place.
         var centreX = Position.X + (int)(Bounds.Width * scale / 2);
         var top = Position.Y;
+        var finalMinW = compact ? 420 : Math.Min(FullMinWidth, w);
+        var finalMinH = compact ? 560 : Math.Min(FullMinHeight, h);
         MinWidth = 0;
         MinHeight = 0;
-        Width = w;
-        Height = h;
-        MinWidth = compact ? 420 : Math.Min(FullMinWidth, w);
-        MinHeight = compact ? 560 : Math.Min(FullMinHeight, h);
 
-        if (area is { } a && IsVisible)
+        if (area is not { } a || !IsVisible)
         {
-            var pw = (int)(w * scale);
-            var ph = (int)(h * scale);
-            var x = Math.Clamp(centreX - pw / 2, a.X + 8, Math.Max(a.X + 8, a.Right - pw - 8));
-            var y = Math.Clamp(top, a.Y + 8, Math.Max(a.Y + 8, a.Bottom - ph - 8));
-            Position = new PixelPoint(x, y);
+            _applying = true;
+            Width = w;
+            Height = h;
+            MinWidth = finalMinW;
+            MinHeight = finalMinH;
+            _applying = false;
+            return;
         }
-        _applying = false;
+
+        var pw = (int)(w * scale);
+        var ph = (int)(h * scale);
+        var x = Math.Clamp(centreX - pw / 2, a.X + 8, Math.Max(a.X + 8, a.Right - pw - 8));
+        var y = Math.Clamp(top, a.Y + 8, Math.Max(a.Y + 8, a.Bottom - ph - 8));
+        AnimateTo(w, h, new PixelPoint(x, y), finalMinW, finalMinH);
+    }
+
+    private DispatcherTimer? _anim;
+
+    /// <summary>
+    /// Glides the window to its new size and place in about a fifth of a second (ease-out), instead of jumping
+    /// between the small Ready window and the full window.
+    /// </summary>
+    private void AnimateTo(double w, double h, PixelPoint pos, double minW, double minH)
+    {
+        _anim?.Stop();
+        var fromW = Bounds.Width;
+        var fromH = Bounds.Height;
+        var fromPos = Position;
+        var started = DateTime.UtcNow;
+        const double duration = 200; // ms
+        _applying = true;
+        _anim = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(12) };
+        _anim.Tick += (_, _) =>
+        {
+            var t = Math.Min(1, (DateTime.UtcNow - started).TotalMilliseconds / duration);
+            var e = 1 - Math.Pow(1 - t, 3); // ease-out cubic: fast start, gentle landing
+            Width = fromW + (w - fromW) * e;
+            Height = fromH + (h - fromH) * e;
+            Position = new PixelPoint(
+                (int)Math.Round(fromPos.X + (pos.X - fromPos.X) * e),
+                (int)Math.Round(fromPos.Y + (pos.Y - fromPos.Y) * e));
+            if (t < 1) return;
+            _anim!.Stop();
+            MinWidth = minW;
+            MinHeight = minH;
+            _applying = false;
+        };
+        _anim.Start();
     }
 
     private void RememberFullSize()
