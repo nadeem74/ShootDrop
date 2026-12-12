@@ -10,11 +10,11 @@ namespace ShootDrop.App.Tests;
 /// </summary>
 public sealed class ScreenFlowTests
 {
-    private static async Task<MainPageViewModel> OpenMoreOptions(Harness h)
+    private static async Task<MainPageViewModel> OpenMoreOptions(Harness h, bool waitForFiles = true)
     {
         h.Shell.GoMain();
         var main = Assert.IsType<MainPageViewModel>(h.Shell.Current);
-        await Harness.Until(() => main.CanReview);
+        if (waitForFiles) await Harness.Until(() => main.CanReview);
         return main;
     }
 
@@ -78,9 +78,9 @@ public sealed class ScreenFlowTests
         using var h = new Harness();
         h.Shell.GoReady();
         var ready = (ReadyPageViewModel)h.Shell.Current!;
-        ready.DateIndex = 2; // Yesterday
+        ready.DateIndex = 2; // Yesterday (no clips then, so Review stays off: don't wait for it)
 
-        var main = await OpenMoreOptions(h);
+        var main = await OpenMoreOptions(h, waitForFiles: false);
         Assert.Equal(1, main.DateIndex); // Yesterday in More options' list
 
         main.DateIndex = 2; // Last 3 days
