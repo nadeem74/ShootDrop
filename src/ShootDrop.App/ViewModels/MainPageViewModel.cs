@@ -167,10 +167,28 @@ public sealed partial class MainPageViewModel : PageViewModel
         ? $"{Path.GetFileName(Path.GetDirectoryName(_ctx.Settings.ProjectsRoot.TrimEnd('/')) ?? "")} › {n}" : "(not set)";
     public string TemplateText => _ctx.Settings.Template.Name;
 
+    private bool _shownBefore;
+
     public override void OnShown()
     {
         _ctx.Monitor.Changed += OnCardsChanged;
+        if (_shownBefore) CatchUp();
+        _shownBefore = true;
         RebuildCards();
+    }
+
+    /// <summary>Coming back to a kept screen: take over dates and name changed on the Ready window meanwhile.</summary>
+    private void CatchUp()
+    {
+        _loading = true;
+        if (_ctx.DateDraft is { } d && d != CurrentDate()) SetDate(d);
+        _loading = false;
+        _syncingNames = true;
+        ProjectName = _ctx.NameFor(CurrentDate());
+        QuickProjectName = _ctx.NameFor(_ctx.Settings.CurrentSetup.Date);
+        _syncingNames = false;
+        OnPropertyChanged(nameof(ProjectsRootText));
+        OnPropertyChanged(nameof(TemplateText));
     }
 
     public override void OnHidden() => _ctx.Monitor.Changed -= OnCardsChanged;
