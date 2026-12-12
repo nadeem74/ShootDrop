@@ -144,6 +144,25 @@
     <Setter Property="Background" Value="#C9D8EF" />
     <Setter Property="Foreground" Value="White" />
   </Style>
+  <!-- Secondary: the second choice next to a primary button. Blue outline and text on white, so it reads as
+       clickable (a grey fill looks disabled) while the filled primary button stays the main action. -->
+  <Style Selector="Button.secondary">
+    <Setter Property="Background" Value="White" />
+    <Setter Property="Foreground" Value="{StaticResource Accent}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="MinHeight" Value="44" />
+  </Style>
+  <Style Selector="Button.secondary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AccentTint}" />
+    <Setter Property="BorderBrush" Value="{StaticResource AccentHover}" />
+    <Setter Property="Foreground" Value="{StaticResource AccentHover}" />
+  </Style>
+  <Style Selector="Button.secondary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource AccentLine}" />
+    <Setter Property="Foreground" Value="#06428F" />
+  </Style>
   <Style Selector="Button.big">
     <Setter Property="MinHeight" Value="52" />
     <Setter Property="FontSize" Value="16" />

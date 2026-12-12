@@ -65,7 +65,7 @@
       </StackPanel>
 
       <Button Classes="primary big" HorizontalAlignment="Stretch" Command="{Binding CopyNowCommand}" Content="{Binding ButtonText}" />
-      <Button Classes="big" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+      <Button Classes="secondary big" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
               Content="More options…" Command="{Binding MoreOptionsCommand}" />
 
       <Border Classes.warn="{Binding !StatusIsProblem}" Classes.problem="{Binding StatusIsProblem}" IsVisible="{Binding HasStatus}">

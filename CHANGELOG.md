@@ -6,7 +6,8 @@
   dates and the timeline. The screens start fresh again after a copy.
 - The iPhone card no longer blinks off when the phone locks or drops off USB for a moment; it hides only if the
   phone stays unplugged for 15 seconds, and a brief drop doesn't start a new import.
-- More options is now a proper button under Copy now, not a link.
+- More options is now a proper button under Copy now (blue outline, so it never looks disabled), and Ready window
+  in More options uses the same style.
 - More options always opens at one tidy size (1112 × 826) instead of a remembered, oversized one.
 - New: app flow tests (`tests/ShootDrop.App.Tests`) click through the screens on every pull request, plus a
   release checklist in `docs/TESTING.md`.
