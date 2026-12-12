@@ -14,7 +14,10 @@
     </Button>
     <Border x:Name="CalendarPanel" IsVisible="False" Background="White" BorderBrush="#D3D5DA" BorderThickness="1" CornerRadius="8" Padding="6">
       <StackPanel Spacing="6">
-        <Calendar x:Name="Picker" SelectionMode="SingleDate" IsTodayHighlighted="True" HorizontalAlignment="Left" />
+        <!-- Shrinks to fit narrow columns (From / To side by side) instead of being cut off. -->
+        <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <Calendar x:Name="Picker" SelectionMode="SingleDate" IsTodayHighlighted="True" />
+        </Viewbox>
         <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
           <Button x:Name="TodayButton" Classes="link" Content="Today" />
           <Button x:Name="ClearButton" Classes="link" Content="Clear" />
