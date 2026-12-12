@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.2 (2026-12-12)
 
 - Going to Review (or Settings) and back keeps everything you typed and ticked: project and group names, cards,
   dates and the timeline. The screens start fresh again after a copy.
