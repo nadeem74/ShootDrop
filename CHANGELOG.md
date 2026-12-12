@@ -6,6 +6,7 @@
 
 - iPhone: a locked phone no longer counts as "no videos"; ShootDrop waits for you to unlock it. The first import
   brings in the past week (earlier days start unticked), not only the latest day. "Nothing new" now says why.
+- The window glides between the small Ready window and the full window (about 0.2 s) instead of jumping.
 - The app menu shows ShootDrop's own About window (version, links) instead of "About Avalonia".
 - The date picker's calendar shrinks to fit narrow columns instead of being cut off.
 - Fixed: the date picker no longer closes as soon as you click it. The calendar now opens right below the date.
