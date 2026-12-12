@@ -14,12 +14,13 @@ public class PhoneImportTests
         new("iphone", $"{name}|{new DateTimeOffset(at).ToUnixTimeSeconds()}|{size}", name, size, at);
 
     [Fact]
-    public void First_time_only_the_latest_day_then_only_newer_clips()
+    public void First_time_the_past_week_then_only_newer_clips()
     {
         var settings = new AppSettings();
-        var clips = new[] { Clip("IMG_1.MOV", T(20, 10)), Clip("IMG_2.MOV", T(26, 9)), Clip("IMG_3.MOV", T(26, 18)) };
+        var clips = new[] { Clip("IMG_0.MOV", T(10, 10)), Clip("IMG_1.MOV", T(20, 10)), Clip("IMG_2.MOV", T(26, 9)), Clip("IMG_3.MOV", T(26, 18)) };
 
-        Assert.Equal(new[] { "IMG_2.MOV", "IMG_3.MOV" }, PhoneImport.SelectNew(clips, settings).Select(c => c.Name));
+        // 10 Nov is more than a week before the newest video (26 Nov); 20 Nov is within it.
+        Assert.Equal(new[] { "IMG_1.MOV", "IMG_2.MOV", "IMG_3.MOV" }, PhoneImport.SelectNew(clips, settings).Select(c => c.Name));
 
         settings.AutoCopiedUpTo[PhoneImport.CardName] = T(26, 9);
         Assert.Equal(new[] { "IMG_3.MOV" }, PhoneImport.SelectNew(clips, settings).Select(c => c.Name));

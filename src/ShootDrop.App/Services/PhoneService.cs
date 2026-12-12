@@ -51,7 +51,12 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
             var fresh = PhoneImport.SelectNew(clips, ctx.Settings, PhoneImport.Staged(root));
             if (fresh.Count == 0)
             {
-                Say(PhoneImport.Staged(root).Count > 0 ? "iPhone videos are ready to copy." : "Nothing new on the iPhone.");
+                // Say why, so "nothing new" is never a mystery.
+                Say(PhoneImport.Staged(root).Count > 0 ? "iPhone videos are ready to copy."
+                    : clips.Count == 0 ? "No videos found on the iPhone. Unlock it, tap Trust if asked, and try again."
+                    : ctx.Settings.AutoCopiedUpTo.TryGetValue(PhoneImport.CardName, out var mark)
+                        ? $"Nothing new on the iPhone since {mark:d MMM, HH:mm} (the last iPhone copy). {clips.Count} videos on it in total."
+                        : "Nothing new on the iPhone.");
                 ctx.Monitor.Refresh();
                 return;
             }
