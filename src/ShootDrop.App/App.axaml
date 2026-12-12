@@ -7,5 +7,11 @@
     <FluentTheme />
     <StyleInclude Source="avares://ShootDrop/Styles/Theme.axaml" />
   </Application.Styles>
+  <!-- macOS app menu: ShootDrop's own About instead of Avalonia's default "About Avalonia". -->
+  <NativeMenu.Menu>
+    <NativeMenu>
+      <NativeMenuItem Header="About ShootDrop" Click="OnAboutClicked" />
+    </NativeMenu>
+  </NativeMenu.Menu>
   <!-- The menu bar icon and its menu are built in code: Services/BackgroundController.cs -->
 </Application>

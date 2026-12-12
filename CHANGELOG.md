@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The app menu shows ShootDrop's own About window (version, links) instead of "About Avalonia".
+- The date picker's calendar shrinks to fit narrow columns instead of being cut off.
 - Fixed: the date picker no longer closes as soon as you click it. The calendar now opens right below the date.
 - Several days at once: the timeline now works over a date range (e.g. 9 Dec and 11 Dec), each group labelled with its
   day, and each group still goes to its own project. The autopilot screen also lists the earlier days of the past week

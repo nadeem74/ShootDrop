@@ -17,6 +17,17 @@ public partial class App : Application
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
+    private Views.AboutWindow? _about;
+
+    /// <summary>App menu → About ShootDrop (macOS). One window; brought forward if it's already open.</summary>
+    private void OnAboutClicked(object? sender, EventArgs e)
+    {
+        if (_about is { IsVisible: true }) { _about.Activate(); return; }
+        _about = new Views.AboutWindow();
+        _about.Closed += (_, _) => _about = null;
+        _about.Show();
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
