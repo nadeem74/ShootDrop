@@ -23,6 +23,8 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
     /// </summary>
     public bool Connected { get; private set; }
 
+    private readonly DispatcherTimer _goneTimer = new() { Interval = TimeSpan.FromSeconds(15) };
+
     /// <summary>True when the helper is installed (macOS app bundle).</summary>
     public bool Available => _helper is not null;
 
@@ -33,11 +35,27 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
         // An iPhone already plugged in when ShootDrop starts (e.g. at login) isn't "new": no pop-up for it,
         // the same rule as for cards. Use the menu bar's "Copy from iPhone" for that.
         _startedUtc = DateTime.UtcNow;
+        _goneTimer.Tick += (_, _) =>
+        {
+            _goneTimer.Stop();
+            Connected = false;
+            ctx.Monitor.Refresh(); // gone for good: hide the iPhone card
+        };
         _watch = _helper?.Watch((added, device) => Dispatcher.UIThread.Post(() =>
         {
-            Connected = added;
-            ctx.Monitor.Refresh(); // show or hide the iPhone card now
-            if (added && DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(10)) _ = ImportAsync();
+            if (!added)
+            {
+                // An iPhone drops off USB for a moment when it locks, sleeps or asks "Trust this computer?", then
+                // comes straight back. Only hide its card if it stays away, so the card doesn't flicker on and off.
+                _goneTimer.Stop();
+                _goneTimer.Start();
+                return;
+            }
+            var wasAway = !Connected;
+            _goneTimer.Stop();
+            Connected = true;
+            ctx.Monitor.Refresh(); // show the iPhone card now
+            if (wasAway && DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(10)) _ = ImportAsync();
         }));
     }
 

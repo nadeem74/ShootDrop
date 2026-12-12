@@ -52,7 +52,11 @@
                   </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SetupChip">
-                      <Button Classes="chip" Classes.active="{Binding IsActive}" Content="{Binding Name}" Command="{Binding UseCommand}" />
+                      <StackPanel Orientation="Horizontal" Margin="0,0,8,8">
+                        <Button Classes="chip" Classes.active="{Binding IsActive}" Content="{Binding Name}" Command="{Binding UseCommand}" Margin="0" />
+                        <Button Classes="remove" Content="×" Command="{Binding RemoveCommand}" Margin="0" Padding="6,2"
+                                ToolTip.Tip="Delete this saved setup" />
+                      </StackPanel>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -332,7 +336,7 @@
           <TextBlock Classes="problem" FontSize="13" Text="{Binding WarnLine, StringFormat='⚠  {0}'}" IsVisible="{Binding WarnIsProblem}" />
         </StackPanel>
         <Button Grid.Column="1" Classes="link" Content="Settings" Command="{Binding OpenSettingsCommand}" Margin="0,0,12,0" />
-        <Button Grid.Column="2" Classes="plain" Content="Ready window" Command="{Binding BackToReadyCommand}" Margin="0,0,10,0" />
+        <Button Grid.Column="2" Classes="secondary" Content="Ready window" Command="{Binding BackToReadyCommand}" Margin="0,0,10,0" />
         <Button Grid.Column="3" Classes="primary" Content="Review copy" Command="{Binding ReviewCommand}" />
       </Grid>
     </Border>

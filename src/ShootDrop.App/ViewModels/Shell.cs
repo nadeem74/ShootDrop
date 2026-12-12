@@ -258,11 +258,23 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public void GoWelcome() => Show(new WelcomePageViewModel(_ctx));
 
-    public void GoReady() => Show(_home = new ReadyPageViewModel(_ctx));
+    // The Ready window and More options are kept, not rebuilt, so going to Review (or Settings) and back keeps
+    // everything typed and ticked: project and group names, cards, dates, timeline. Fresh again after a copy.
+    private ReadyPageViewModel? _ready;
+    private MainPageViewModel? _main;
 
-    public void GoMain() => Show(_home = new MainPageViewModel(_ctx));
+    public void GoReady() => Show(_home = _ready ??= new ReadyPageViewModel(_ctx));
 
-    /// <summary>Back to whichever of Ready / Main the user came from.</summary>
+    public void GoMain() => Show(_home = _main ??= new MainPageViewModel(_ctx));
+
+    /// <summary>After a copy: the next visit starts fresh.</summary>
+    public void ForgetScreens()
+    {
+        _ready = null;
+        _main = null;
+    }
+
+    /// <summary>Back to whichever of Ready / Main the user came from, as they left it.</summary>
     public void GoHome()
     {
         if (_home is MainPageViewModel) GoMain();

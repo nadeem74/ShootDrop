@@ -53,12 +53,16 @@ with a checksum. Your cards are only ever read.
 
 <table>
 <tr>
+<td width="32%" valign="top"><img src="docs/images/screens/ready.jpg" alt="Ready window: cards found, project name, Copy now and More options" width="100%"><br><b>The Ready window</b><br><sub>Cards found, what each holds, a project name. Copy now, or More options to choose.</sub></td>
+<td width="68%" valign="top"><img src="docs/images/screens/more-options.jpg" alt="More options: saved setups, smart box, cards, dates and file types" width="100%"><br><b>More options</b><br><sub>Saved setups (× deletes one, with Undo), a smart box that understands plain English, and every choice by hand: cards, dates, file types.</sub></td>
+</tr>
+<tr>
 <td width="38%" valign="top"><img src="docs/images/screens/autopilot.jpg" alt="Autopilot: 4 shoots found, name each project" width="100%"><br><b>Cards in → this opens by itself</b><br><sub>New shoots found from the breaks in recording, per card. Name each project or leave it blank for a date name. One Start.</sub></td>
 <td width="62%" valign="top"><img src="docs/images/screens/done.jpg" alt="Done: 14 of 14 files copied and verified into four projects" width="100%"><br><b>Done, all verified</b><br><sub>Four projects from one day, every file re-read and matched. A Mac notification tells you when it's finished.</sub></td>
 </tr>
 </table>
 <p><img src="docs/images/screens/timeline.jpg" alt="Timeline over two days with clip thumbnails" width="100%"><br><b>Several days, one timeline</b><br><sub>Shoots from 11 and 12 Dec, each its own group and project. Clip thumbnails (click for a quick preview), iPhone over USB as a card, Open in Finder on every card.</sub></p>
-<sub>Real screenshots of v0.4.</sub>
+<sub>Real screenshots of v0.4.2.</sub>
 
 ### The design it started from
 
@@ -116,7 +120,8 @@ Safety rules are written into the architecture ([ADR-003](docs/adr/0003-architec
 
 **iPhone too, over the cable** *(new, macOS)*
 - **Plug in your iPhone and unlock it.** ShootDrop reads its new videos (with Apple's own Image Capture system), groups them into shoots by when they were recorded and opens the same "Name each project" screen. They land in `Video/iPhone`.
-- Only new videos: the first time just the latest day, after that only what was recorded since. Files with the same name (`IMG_1352.MOV` from two years) are told apart.
+- The iPhone card shows only while the phone is plugged in, and doesn't flicker when it locks.
+- Only new videos: the first time the past week, after that only what was recorded since. Files with the same name (`IMG_1352.MOV` from two years) are told apart.
 - The phone is only read, never changed. An iPhone can't give a checksum, so ShootDrop checks each video's size against the phone, then verifies the copy into your project by checksum as usual.
 
 **Never lose a clip**
@@ -134,9 +139,10 @@ Safety rules are written into the architecture ([ADR-003](docs/adr/0003-architec
 - **Knows your gear.** DJI Osmo Pocket, Panasonic Lumix and DJI Mic out of the box. Add any camera in the app: plug in its card, click *Fill in from this card*, save.
 - **Your folders, your way.** Your own template folder (e.g. with a DaVinci project inside), or presets like `Audio / Video/<camera> / Images` or A-roll / B-roll. Drag and drop to reshape, drop a camera onto a folder to send its files there.
 - **Smart routing.** Video per camera, audio (like the Pocket's `.AAC` mic files) to `Audio/`, proxies (`.LRF`) skipped unless you want them.
-- **Pick the day** (today, yesterday, last N days, any range), save setups, or **Copy like last time** in one click.
+- **Pick the day** (today, yesterday, last N days, any range, several days at once), save setups (and delete them with ×), or **Copy like last time** in one click.
+- **Nothing you typed gets lost.** Names, ticks, dates and timeline groups stay put when you switch between the Ready window, More options and Review.
 - **Runs as a service.** Starts at login, waits in the menu bar using almost nothing, restarts itself if it ever crashes. Global shortcut ⌃⌥⌘C (change it to anything).
-- Open in Finder and eject the cards when the copy finishes. The window keeps its size and place.
+- Open in Finder and eject the cards when the copy finishes. The window keeps its place and opens at one tidy size.
 
 **For developers and AI apps**
 - **CLI on the same engine:** `shootdrop auto` (the autopilot in a terminal), `shootdrop copy --date yesterday --name "Goa trip"`.

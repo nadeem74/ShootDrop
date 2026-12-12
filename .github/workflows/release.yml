@@ -21,8 +21,13 @@ env:
   DOTNET_NOLOGO: 1
 
 jobs:
+  # Every release is tested first on macOS and Linux: Core copy tests plus the app's screen-flow tests
+  # (tests/ShootDrop.App.Tests). If any fails, nothing is built or attached. See docs/TESTING.md.
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
         with:

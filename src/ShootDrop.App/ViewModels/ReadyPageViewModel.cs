@@ -83,6 +83,44 @@ public sealed partial class ReadyPageViewModel : PageViewModel
         _ctx.DateDraft = DateIndex == 0 ? null : EffectiveSetup().Date;
     }
 
+    /// <summary>Coming back to a kept screen: take over dates and name changed in More options meanwhile.</summary>
+    private void CatchUp()
+    {
+        // Setups saved or deleted in More options meanwhile.
+        var names = _ctx.Settings.Setups.Select(x => x.Name).ToList();
+        if (!SetupNames.Skip(1).SequenceEqual(names))
+        {
+            var selected = SelectedSetup;
+            SetupNames.Clear();
+            SetupNames.Add(LastUsed);
+            foreach (var n in names) SetupNames.Add(n);
+            SelectedSetup = selected is not null && SetupNames.Contains(selected) ? selected : LastUsed;
+        }
+
+        var wanted = _ctx.DateDraft;
+        var current = DateIndex == 0 ? null : EffectiveSetup().Date;
+        if (wanted != current)
+        {
+            if (wanted is null) DateIndex = 0;
+            else
+            {
+                switch (wanted.Kind)
+                {
+                    case DateRuleKind.Today: DateIndex = 1; break;
+                    case DateRuleKind.Yesterday: DateIndex = 2; break;
+                    case DateRuleKind.LastDays when wanted.Days == 3: DateIndex = 3; break;
+                    default:
+                        var (from, to) = wanted.Resolve(_ctx.Today);
+                        PickFrom = from.ToDateTime(TimeOnly.MinValue);
+                        PickTo = to == from ? null : to.ToDateTime(TimeOnly.MinValue);
+                        DateIndex = PickIndex;
+                        break;
+                }
+            }
+        }
+        ProjectName = _ctx.NameFor(EffectiveSetup().Date);
+    }
+
     /// <summary>Shows the dates picked on the other screen, if any. Called from the constructor: sets fields only.</summary>
 #pragma warning disable MVVMTK0034 // fields on purpose: no change handlers or refresh while constructing
     private void RestoreDates()
@@ -127,8 +165,12 @@ public sealed partial class ReadyPageViewModel : PageViewModel
     public ObservableCollection<CardRow> Cards { get; } = [];
     public ObservableCollection<string> Pills { get; } = [];
 
+    private bool _shownBefore;
+
     public override void OnShown()
     {
+        if (_shownBefore) CatchUp();
+        _shownBefore = true;
         _ctx.Monitor.Changed += OnCardsChanged;
         _ = RefreshAsync();
     }

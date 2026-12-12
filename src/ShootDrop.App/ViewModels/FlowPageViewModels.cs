@@ -144,7 +144,7 @@ public sealed partial class ReviewPageViewModel : PageViewModel
         set { _ctx.Settings.EjectWhenDone = value; _ctx.Save(); OnPropertyChanged(); }
     }
 
-    [RelayCommand] private void Back() => _ctx.Shell.GoMain();
+    [RelayCommand] private void Back() => _ctx.Shell.GoHome(); // the screen comes back as it was left
 
     [RelayCommand]
     private async Task StartCopyAsync()
@@ -262,7 +262,7 @@ public sealed partial class CopyingPageViewModel : PageViewModel
             // iPhone clips were staged by ShootDrop; once they're safely in projects the staged copies go.
             if (result.Failed == 0 && _preview.Cards.Any(c => c.Card.Name == Core.Phone.PhoneImport.CardName))
                 _ctx.Phone?.ClearStaging();
-            if (result.Failed == 0) { _ctx.ProjectNameDraft = null; _ctx.DateDraft = null; } // the next copy starts fresh
+            if (result.Failed == 0) { _ctx.ProjectNameDraft = null; _ctx.DateDraft = null; _ctx.Shell.ForgetScreens(); } // the next copy starts fresh
             _ctx.Save(); // remembers "last used"
             if (_ctx.Settings.OpenFinderWhenDone) _ctx.Platform.OpenFolder(plan.IsSplit ? _ctx.Settings.ProjectsRoot : plan.ProjectRoot);
             var ejected = false;
