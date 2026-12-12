@@ -14,7 +14,7 @@ namespace ShootDrop.App.Views;
 public partial class MainWindow : Window
 {
     private const double CompactWidth = 460, CompactHeight = 720;
-    private const double FullWidth = 1120, FullHeight = 860;
+    private const double FullWidth = 1112, FullHeight = 826; // Nadeem's chosen size: roomy, not sprawling
     private const double FullMinWidth = 900, FullMinHeight = 620;
 
     private ShellViewModel? _shell;
@@ -74,7 +74,6 @@ public partial class MainWindow : Window
         var maxH = area is { } a2 ? a2.Height / scale - 32 : double.MaxValue;
 
         double w, h;
-        var settings = _shell.Context.Settings;
         if (compact)
         {
             w = Math.Min(CompactWidth, maxW);
@@ -82,8 +81,9 @@ public partial class MainWindow : Window
         }
         else
         {
-            w = Math.Min(settings.WindowWidth >= FullMinWidth ? settings.WindowWidth : FullWidth, maxW);
-            h = Math.Min(settings.WindowHeight >= FullMinHeight ? settings.WindowHeight : FullHeight, maxH);
+            // Always the same size for More options: a remembered drag-to-full-screen size made it sprawl.
+            w = Math.Min(FullWidth, maxW);
+            h = Math.Min(FullHeight, maxH);
         }
 
         // Keep the window's top edge and horizontal centre where they are, so it grows or shrinks in place.

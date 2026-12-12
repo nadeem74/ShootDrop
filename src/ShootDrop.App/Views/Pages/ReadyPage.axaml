@@ -65,6 +65,8 @@
       </StackPanel>
 
       <Button Classes="primary big" HorizontalAlignment="Stretch" Command="{Binding CopyNowCommand}" Content="{Binding ButtonText}" />
+      <Button Classes="big" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+              Content="More options…" Command="{Binding MoreOptionsCommand}" />
 
       <Border Classes.warn="{Binding !StatusIsProblem}" Classes.problem="{Binding StatusIsProblem}" IsVisible="{Binding HasStatus}">
         <Grid ColumnDefinitions="Auto,*">
@@ -75,11 +77,8 @@
         </Grid>
       </Border>
 
-      <Grid ColumnDefinitions="Auto,*">
-        <Button Classes="link" Content="More options…" Command="{Binding MoreOptionsCommand}" />
-        <TextBlock Grid.Column="1" Classes="muted" FontSize="12" HorizontalAlignment="Right" VerticalAlignment="Center"
-                   Text="Cards are only read. Nothing is overwritten." />
-      </Grid>
+      <TextBlock Classes="muted" FontSize="12" HorizontalAlignment="Center"
+                 Text="Cards are only read. Nothing is overwritten." />
     </StackPanel>
   </ScrollViewer>
 </UserControl>
