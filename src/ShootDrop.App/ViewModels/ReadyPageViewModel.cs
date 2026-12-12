@@ -84,6 +84,7 @@ public sealed partial class ReadyPageViewModel : PageViewModel
     }
 
     /// <summary>Shows the dates picked on the other screen, if any. Called from the constructor: sets fields only.</summary>
+#pragma warning disable MVVMTK0034 // fields on purpose: no change handlers or refresh while constructing
     private void RestoreDates()
     {
         if (_ctx.DateDraft is not { } d) return;
@@ -100,6 +101,7 @@ public sealed partial class ReadyPageViewModel : PageViewModel
                 break;
         }
     }
+#pragma warning restore MVVMTK0034
 
     /// <summary>The chosen setup with the date choice from this window applied.</summary>
     private Setup EffectiveSetup()
