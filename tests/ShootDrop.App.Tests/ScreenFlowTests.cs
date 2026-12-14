@@ -227,4 +227,22 @@ public sealed class ScreenFlowTests
         Assert.Equal(new[] { "Breakfast", "Night walk" }, review.Parts.Select(p => p.OriginalName));
     }
 
+
+    [AvaloniaFact]
+    public async Task Naming_a_group_turns_on_one_project_per_group()
+    {
+        using var h = new Harness();
+        var main = await OpenMoreOptions(h);
+        main.TimelineOn = true;
+        await Harness.Until(() => main.Sessions.Count == 2);
+        main.TimelineOn = false; // the box is off, as it was for Nadeem
+
+        main.Sessions[1].Name = "Churros";
+        Assert.True(main.TimelineOn); // the name is used, not ignored
+
+        var review = await GoToReview(h, main);
+        Assert.Contains("2 projects", review.Title);
+        Assert.Contains(review.Parts, p => p.OriginalName == "Churros");
+    }
+
 }

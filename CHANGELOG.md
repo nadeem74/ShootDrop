@@ -7,6 +7,8 @@
 - Fixed: after a copy, ShootDrop emptied the whole iPhone staging card, even clips that weren't part of that copy
   (other days), so the iPhone card disappeared. Now only the clips that were copied leave; the rest stay. Nothing
   was ever deleted from the phone itself.
+- Naming a timeline group (or starting or merging groups) now turns on "Copy each group into its own project"
+  by itself. Before, the names were quietly ignored when that box was off.
 - **iPhone works like an SD card.** Pick Today, Yesterday, the last few days or any dates, and the iPhone videos
   recorded on those days are brought in and shown on the iPhone card (before, only videos new since the last copy
   were). Reading the list of videos is quick; only the videos for the chosen days are fetched.
