@@ -46,6 +46,34 @@ public static class PhoneImport
         return media;
     }
 
+    /// <summary>
+    /// Removes the staged clips that are now safely in a project (copied or already there), and only those: clips the
+    /// copy left out (other days, unticked) stay on the staging card for the next copy. Empties the card when none are left.
+    /// </summary>
+    public static void RemoveCopied(string stagingRoot, IEnumerable<string> copiedSourcePaths)
+    {
+        var media = Path.GetFullPath(MediaFolder(stagingRoot));
+        if (!File.Exists(Path.Combine(CardFolder(stagingRoot), Marker)) || !Directory.Exists(media)) return;
+        foreach (var path in copiedSourcePaths)
+        {
+            try
+            {
+                var full = Path.GetFullPath(path);
+                if (string.Equals(Path.GetDirectoryName(full), media, StringComparison.Ordinal) && File.Exists(full)) File.Delete(full);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+        try
+        {
+            if (!Directory.EnumerateFiles(media).Any()) Clear(stagingRoot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
     /// <summary>Empties the staging card after its clips are safely in projects. Only ShootDrop's own folder.</summary>
     public static void Clear(string stagingRoot)
     {

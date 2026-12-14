@@ -111,10 +111,10 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
         }
     }
 
-    /// <summary>Empties the staging card once its clips are in projects.</summary>
-    public void ClearStaging()
+    /// <summary>Removes the staged clips that are now in projects; clips the copy left out stay for next time.</summary>
+    public void RemoveCopied(IEnumerable<string> copiedSourcePaths)
     {
-        PhoneImport.Clear(StagingRoot);
+        PhoneImport.RemoveCopied(StagingRoot, copiedSourcePaths);
         ctx.Monitor.Refresh();
     }
 

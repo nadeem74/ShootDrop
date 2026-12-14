@@ -95,4 +95,26 @@ public class PhoneImportTests
         PhoneImport.Clear(root);
         Assert.True(Directory.Exists(PhoneImport.CardFolder(root))); // no marker: not ours, left alone
     }
+
+    [Fact]
+    public void After_a_copy_only_the_copied_iPhone_clips_leave_the_staging_card()
+    {
+        using var tmp = new TempDir();
+        var root = Path.Combine(tmp.Path, "staging");
+        var media = PhoneImport.PrepareCard(root);
+        var copied = Path.Combine(media, "IMG_0001.MOV");
+        var leftOut = Path.Combine(media, "IMG_0002.MOV"); // another day: not part of this copy
+        File.WriteAllText(copied, "a");
+        File.WriteAllText(leftOut, "b");
+
+        PhoneImport.RemoveCopied(root, [copied]);
+
+        Assert.False(File.Exists(copied));
+        Assert.True(File.Exists(leftOut));
+        Assert.Single(new StagingVolumeProvider(() => root).List()); // the iPhone card is still there for the next copy
+
+        PhoneImport.RemoveCopied(root, [leftOut, "/somewhere/else/IMG_0003.MOV"]);
+        Assert.False(Directory.Exists(PhoneImport.CardFolder(root))); // all copied: the card goes
+    }
+
 }

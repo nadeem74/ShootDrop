@@ -259,9 +259,11 @@ public sealed partial class CopyingPageViewModel : PageViewModel
                     ? $"Copied {result.Copied + result.Skipped} files, all verified."
                     : $"{result.Failed} file(s) failed. Open ShootDrop to see which.");
             }
-            // iPhone clips were staged by ShootDrop; once they're safely in projects the staged copies go.
-            if (result.Failed == 0 && _preview.Cards.Any(c => c.Card.Name == Core.Phone.PhoneImport.CardName))
-                _ctx.Phone?.ClearStaging();
+            // iPhone clips were staged by ShootDrop; the ones now safely in projects go, the rest stay for the next copy.
+            var phoneDone = result.Files
+                .Where(f => f.Outcome != Core.Copying.CopyOutcome.Failed && f.Item.CardName == Core.Phone.PhoneImport.CardName)
+                .Select(f => f.Item.Source.Path).ToList();
+            if (phoneDone.Count > 0) _ctx.Phone?.RemoveCopied(phoneDone);
             if (result.Failed == 0) { _ctx.ProjectNameDraft = null; _ctx.DateDraft = null; _ctx.Shell.ForgetScreens(); } // the next copy starts fresh
             _ctx.Save(); // remembers "last used"
             if (_ctx.Settings.OpenFinderWhenDone) _ctx.Platform.OpenFolder(plan.IsSplit ? _ctx.Settings.ProjectsRoot : plan.ProjectRoot);

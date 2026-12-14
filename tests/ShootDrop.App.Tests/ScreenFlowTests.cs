@@ -206,4 +206,25 @@ public sealed class ScreenFlowTests
         Assert.Contains(main.Setups, c => c.Name == "Shoot day");
     }
 
+
+    [AvaloniaFact]
+    public async Task The_top_Copy_now_follows_the_timeline_groups_and_their_names()
+    {
+        using var h = new Harness();
+        var main = await OpenMoreOptions(h);
+        main.TimelineOn = true;
+        await Harness.Until(() => main.Sessions.Count == 2); // today: a morning and an evening shoot
+
+        main.Sessions[0].Name = "Breakfast";
+        main.Sessions[1].Name = "Night walk";
+        await Harness.Until(() => main.QuickButton == "Review 2 projects" && main.QuickCanCopy);
+
+        await main.QuickCopyCommand.ExecuteAsync(null);
+        await Harness.Until(() => h.Shell.Current is ReviewPageViewModel);
+
+        var review = (ReviewPageViewModel)h.Shell.Current!;
+        Assert.Contains("2 projects", review.Title);
+        Assert.Equal(new[] { "Breakfast", "Night walk" }, review.Parts.Select(p => p.OriginalName));
+    }
+
 }

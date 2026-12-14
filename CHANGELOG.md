@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.3 (2026-12-14)
+
+- Fixed: with groups on the timeline, the big Copy now at the top of More options copied everything into one
+  project and ignored the group names. It now reads "Review N projects" and opens Review with your groups.
+- Fixed: after a copy, ShootDrop emptied the whole iPhone staging card, even clips that weren't part of that copy
+  (other days), so the iPhone card disappeared. Now only the clips that were copied leave; the rest stay. Nothing
+  was ever deleted from the phone itself.
+
 ## 0.4.2 (2026-12-12)
 
 - Going to Review (or Settings) and back keeps everything you typed and ticked: project and group names, cards,
