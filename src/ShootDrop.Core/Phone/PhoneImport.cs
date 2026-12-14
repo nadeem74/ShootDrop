@@ -130,23 +130,31 @@ public static class PhoneImport
     }
 }
 
-/// <summary>The staging "card", when it holds clips.</summary>
+/// <summary>
+/// The iPhone as a card. <paramref name="stagingRoot"/> returns the staging folder while an iPhone is plugged in and
+/// null when it isn't. Like an SD card, the iPhone card is listed the whole time the phone is connected, even with
+/// nothing new on it, so "nothing new" never looks like "not detected".
+/// </summary>
 public sealed class StagingVolumeProvider(Func<string?> stagingRoot) : IVolumeProvider
 {
     public IReadOnlyList<VolumeInfo> List()
     {
         if (stagingRoot() is not { } root) return [];
-        var card = PhoneImport.CardFolder(root);
-        var media = PhoneImport.MediaFolder(root);
         try
         {
-            var hasClips = File.Exists(Path.Combine(card, PhoneImport.Marker)) && Directory.Exists(media) && Directory.EnumerateFiles(media).Any();
-            return hasClips ? new List<VolumeInfo> { new(card, PhoneImport.CardName) } : new List<VolumeInfo>();
+            PrepareCardOnce(root);
+            return new List<VolumeInfo> { new(PhoneImport.CardFolder(root), PhoneImport.CardName) };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return [];
         }
+    }
+
+    private static void PrepareCardOnce(string root)
+    {
+        if (!File.Exists(Path.Combine(PhoneImport.CardFolder(root), PhoneImport.Marker)) || !Directory.Exists(PhoneImport.MediaFolder(root)))
+            PhoneImport.PrepareCard(root);
     }
 }
 

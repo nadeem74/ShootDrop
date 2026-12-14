@@ -7,6 +7,9 @@
 - Fixed: after a copy, ShootDrop emptied the whole iPhone staging card, even clips that weren't part of that copy
   (other days), so the iPhone card disappeared. Now only the clips that were copied leave; the rest stay. Nothing
   was ever deleted from the phone itself.
+- The iPhone card now shows the whole time the iPhone is plugged in, like an SD card, even when nothing new is on it.
+- An iPhone already plugged in when ShootDrop starts is read too (quietly, no pop-up).
+- iPhone diary: `phone.log` in the staging folder says what was seen and read, to explain "not detected".
 
 ## 0.4.2 (2026-12-12)
 

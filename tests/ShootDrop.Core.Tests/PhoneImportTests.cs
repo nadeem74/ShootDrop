@@ -58,8 +58,11 @@ public class PhoneImportTests
         var root = PhoneImport.StagingRoot(settings, tmp.Path);
         Assert.Equal(Path.Combine(tmp.Path, ".shootdrop-iphone"), root);
 
-        var volumes = new StagingVolumeProvider(() => root);
-        Assert.Empty(volumes.List()); // nothing staged yet: no card
+        var connected = false;
+        var volumes = new StagingVolumeProvider(() => connected ? root : null);
+        Assert.Empty(volumes.List()); // no iPhone plugged in: no card
+        connected = true;
+        Assert.Single(volumes.List()); // plugged in, nothing brought in yet: the card is there anyway, like an SD card
 
         var media = PhoneImport.PrepareCard(root);
         foreach (var (name, at) in new[] { ("IMG_0001.MOV", T(26, 9, 10)), ("IMG_0002.MOV", T(26, 9, 40)), ("IMG_0003.MOV", T(26, 19, 5)) })
@@ -83,7 +86,8 @@ public class PhoneImportTests
 
         PhoneImport.Clear(root);
         Assert.False(Directory.Exists(PhoneImport.CardFolder(root)));
-        Assert.Empty(volumes.List());
+        connected = false;
+        Assert.Empty(volumes.List()); // unplugged: the card goes
     }
 
     [Fact]
@@ -111,10 +115,10 @@ public class PhoneImportTests
 
         Assert.False(File.Exists(copied));
         Assert.True(File.Exists(leftOut));
-        Assert.Single(new StagingVolumeProvider(() => root).List()); // the iPhone card is still there for the next copy
+        Assert.Single(Directory.GetFiles(media)); // the left-out clip waits on the iPhone card for the next copy
 
         PhoneImport.RemoveCopied(root, [leftOut, "/somewhere/else/IMG_0003.MOV"]);
-        Assert.False(Directory.Exists(PhoneImport.CardFolder(root))); // all copied: the card goes
+        Assert.False(Directory.Exists(PhoneImport.CardFolder(root))); // all copied: the staged clips are gone
     }
 
 }

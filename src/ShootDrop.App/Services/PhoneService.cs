@@ -32,17 +32,20 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
 
     public void Start()
     {
-        // An iPhone already plugged in when ShootDrop starts (e.g. at login) isn't "new": no pop-up for it,
-        // the same rule as for cards. Use the menu bar's "Copy from iPhone" for that.
+        // An iPhone already plugged in when ShootDrop starts (e.g. at login) is read too, quietly: its card appears in
+        // the list like an SD card's would, but no window pops up for it.
         _startedUtc = DateTime.UtcNow;
+        Log(_helper is null ? "helper missing: iPhone import not available" : "watching for iPhones");
         _goneTimer.Tick += (_, _) =>
         {
             _goneTimer.Stop();
             Connected = false;
+            Log("gone for 15 s: card hidden");
             ctx.Monitor.Refresh(); // gone for good: hide the iPhone card
         };
         _watch = _helper?.Watch((added, device) => Dispatcher.UIThread.Post(() =>
         {
+            Log($"{(added ? "added" : "removed")}: {device}");
             if (!added)
             {
                 // An iPhone drops off USB for a moment when it locks, sleeps or asks "Trust this computer?", then
@@ -55,17 +58,21 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
             _goneTimer.Stop();
             Connected = true;
             ctx.Monitor.Refresh(); // show the iPhone card now
-            if (wasAway && DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(10)) _ = ImportAsync();
+            if (wasAway) _ = ImportAsync(bringForward: DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(10));
         }));
     }
 
     /// <summary>Brings the iPhone's new videos in, then refreshes the cards so the autopilot screen opens.</summary>
-    public async Task ImportAsync()
+    public async Task ImportAsync(bool bringForward = true)
     {
-        if (_busy || _helper is null || ctx.Settings.ProjectsRoot.Length == 0) return;
+        if (_busy || _helper is null || ctx.Settings.ProjectsRoot.Length == 0)
+        {
+            Log($"import skipped (busy={_busy}, helper={_helper is not null}, projects folder set={ctx.Settings.ProjectsRoot.Length > 0})");
+            return;
+        }
         Connected = true; // asked for by hand: the helper finds out if it really is there
         _busy = true;
-        ctx.Background?.ShowWindow();
+        if (bringForward) ctx.Background?.ShowWindow();
         try
         {
             Say("Reading your iPhone…");
@@ -76,6 +83,7 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
             }));
             var root = StagingRoot;
             var fresh = PhoneImport.SelectNew(clips, ctx.Settings, PhoneImport.Staged(root));
+            Log($"listed {clips.Count} videos, {fresh.Count} new" + (ctx.Settings.AutoCopiedUpTo.TryGetValue(PhoneImport.CardName, out var since) ? $" (after {since:yyyy-MM-dd HH:mm})" : " (past week)"));
             if (fresh.Count == 0)
             {
                 // Say why, so "nothing new" is never a mystery.
@@ -98,11 +106,13 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
             var folder = PhoneImport.PrepareCard(root);
             var got = await _helper.DownloadAsync(fresh, folder,
                 (n, total) => Dispatcher.UIThread.Post(() => Say($"Bringing in iPhone videos: {n} of {total}…")));
+            Log($"brought in {got} of {fresh.Count}");
             if (got < fresh.Count) Say($"{fresh.Count - got} iPhone video(s) couldn't be read; the rest are ready.");
             ctx.Monitor.Refresh(); // the staging card appears → the autopilot screen opens
         }
         catch (InvalidOperationException e)
         {
+            Log("error: " + e.Message);
             Say("iPhone: " + e.Message);
         }
         finally
@@ -119,6 +129,25 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
     }
 
     private void Say(string text) => ctx.Shell.ShowToast(text);
+
+    /// <summary>
+    /// A short iPhone diary (phone.log in the staging folder, next to the projects folder): what was seen and read,
+    /// so "not detected" can be explained instead of guessed. Kept under 64 KB.
+    /// </summary>
+    private void Log(string line)
+    {
+        try
+        {
+            var root = StagingRoot;
+            Directory.CreateDirectory(root);
+            var path = Path.Combine(root, "phone.log");
+            if (File.Exists(path) && new FileInfo(path).Length > 64 * 1024) File.Delete(path);
+            File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {line}{Environment.NewLine}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
 
     public void Dispose()
     {
