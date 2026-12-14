@@ -46,6 +46,34 @@ public static class PhoneImport
         return media;
     }
 
+    /// <summary>
+    /// Removes the staged clips that are now safely in a project (copied or already there), and only those: clips the
+    /// copy left out (other days, unticked) stay on the staging card for the next copy. Empties the card when none are left.
+    /// </summary>
+    public static void RemoveCopied(string stagingRoot, IEnumerable<string> copiedSourcePaths)
+    {
+        var media = Path.GetFullPath(MediaFolder(stagingRoot));
+        if (!File.Exists(Path.Combine(CardFolder(stagingRoot), Marker)) || !Directory.Exists(media)) return;
+        foreach (var path in copiedSourcePaths)
+        {
+            try
+            {
+                var full = Path.GetFullPath(path);
+                if (string.Equals(Path.GetDirectoryName(full), media, StringComparison.Ordinal) && File.Exists(full)) File.Delete(full);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+        try
+        {
+            if (!Directory.EnumerateFiles(media).Any()) Clear(stagingRoot);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
     /// <summary>Empties the staging card after its clips are safely in projects. Only ShootDrop's own folder.</summary>
     public static void Clear(string stagingRoot)
     {
@@ -72,6 +100,17 @@ public static class PhoneImport
             : clips.Where(c => c.Recorded.Date > newest.AddDays(-Autopilot.AutoCopy.FirstTimeDays)); // past week, like cards
         if (alreadyStaged is { Count: > 0 }) fresh = fresh.Where(c => !alreadyStaged.Contains(c.Name + "|" + c.Size));
         return fresh.OrderBy(c => c.Recorded).ToList();
+    }
+
+    /// <summary>
+    /// The iPhone like an SD card: the videos recorded on the chosen days (<paramref name="from"/> to
+    /// <paramref name="to"/>, inclusive) that aren't on the staging card yet.
+    /// </summary>
+    public static IReadOnlyList<PhoneClip> SelectForDates(IReadOnlyList<PhoneClip> clips, DateOnly from, DateOnly to, IReadOnlySet<string>? alreadyStaged = null)
+    {
+        IEnumerable<PhoneClip> wanted = clips.Where(c => DateOnly.FromDateTime(c.Recorded) is var d && d >= from && d <= to);
+        if (alreadyStaged is { Count: > 0 }) wanted = wanted.Where(c => !alreadyStaged.Contains(c.Name + "|" + c.Size));
+        return wanted.OrderBy(c => c.Recorded).ToList();
     }
 
     /// <summary>Name|size of clips already in the staging card, so a second insert doesn't fetch them again.</summary>
@@ -102,23 +141,31 @@ public static class PhoneImport
     }
 }
 
-/// <summary>The staging "card", when it holds clips.</summary>
+/// <summary>
+/// The iPhone as a card. <paramref name="stagingRoot"/> returns the staging folder while an iPhone is plugged in and
+/// null when it isn't. Like an SD card, the iPhone card is listed the whole time the phone is connected, even with
+/// nothing new on it, so "nothing new" never looks like "not detected".
+/// </summary>
 public sealed class StagingVolumeProvider(Func<string?> stagingRoot) : IVolumeProvider
 {
     public IReadOnlyList<VolumeInfo> List()
     {
         if (stagingRoot() is not { } root) return [];
-        var card = PhoneImport.CardFolder(root);
-        var media = PhoneImport.MediaFolder(root);
         try
         {
-            var hasClips = File.Exists(Path.Combine(card, PhoneImport.Marker)) && Directory.Exists(media) && Directory.EnumerateFiles(media).Any();
-            return hasClips ? new List<VolumeInfo> { new(card, PhoneImport.CardName) } : new List<VolumeInfo>();
+            PrepareCardOnce(root);
+            return new List<VolumeInfo> { new(PhoneImport.CardFolder(root), PhoneImport.CardName) };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return [];
         }
+    }
+
+    private static void PrepareCardOnce(string root)
+    {
+        if (!File.Exists(Path.Combine(PhoneImport.CardFolder(root), PhoneImport.Marker)) || !Directory.Exists(PhoneImport.MediaFolder(root)))
+            PhoneImport.PrepareCard(root);
     }
 }
 

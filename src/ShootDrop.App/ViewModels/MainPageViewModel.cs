@@ -175,6 +175,7 @@ public sealed partial class MainPageViewModel : PageViewModel
     {
         _ctx.Monitor.Changed += OnCardsChanged;
         if (_shownBefore) CatchUp();
+        _ctx.Phone?.Want(CurrentDate()); // a plugged-in iPhone brings in these days' videos
         _shownBefore = true;
         RebuildCards();
     }
@@ -409,6 +410,12 @@ public sealed partial class MainPageViewModel : PageViewModel
             QuickCanCopy = false;
         }
         QuickPills.Add(_ctx.Settings.Template.Name + " folders");
+        if (_splits is not null)
+        {
+            // The top button follows the groups below instead of the last setup.
+            QuickButton = $"Review {_splits.Count} projects";
+            QuickCanCopy = CanReview;
+        }
     }
 
     partial void OnDateIndexChanged(int value)
@@ -568,6 +575,12 @@ public sealed partial class MainPageViewModel : PageViewModel
     [RelayCommand]
     private async Task QuickCopyAsync()
     {
+        // Groups on the timeline (or typed "till 1 pm into A…") are the person's plan: never copy past them as one project.
+        if (_splits is not null)
+        {
+            await ReviewAsync();
+            return;
+        }
         var p = await _ctx.PreviewAsync(CopyRequest.FromSetup(_ctx.Settings.CurrentSetup, QuickName()));
         if (p.Plan.CanRun) _ctx.Shell.GoCopying(p);
     }

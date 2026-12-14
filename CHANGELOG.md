@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.3 (2026-12-14)
+
+- Fixed: with groups on the timeline, the big Copy now at the top of More options copied everything into one
+  project and ignored the group names. It now reads "Review N projects" and opens Review with your groups.
+- Fixed: after a copy, ShootDrop emptied the whole iPhone staging card, even clips that weren't part of that copy
+  (other days), so the iPhone card disappeared. Now only the clips that were copied leave; the rest stay. Nothing
+  was ever deleted from the phone itself.
+- Naming a timeline group (or starting or merging groups) now turns on "Copy each group into its own project"
+  by itself. Before, the names were quietly ignored when that box was off.
+- **iPhone works like an SD card.** Pick Today, Yesterday, the last few days or any dates, and the iPhone videos
+  recorded on those days are brought in and shown on the iPhone card (before, only videos new since the last copy
+  were). Reading the list of videos is quick; only the videos for the chosen days are fetched.
+- The iPhone card now shows the whole time the iPhone is plugged in, like an SD card, even when nothing new is on it.
+- An iPhone already plugged in when ShootDrop starts is read too (quietly, no pop-up).
+- iPhone diary: `phone.log` in the staging folder says what was seen and read, to explain "not detected".
+
 ## 0.4.2 (2026-12-12)
 
 - Going to Review (or Settings) and back keeps everything you typed and ticked: project and group names, cards,

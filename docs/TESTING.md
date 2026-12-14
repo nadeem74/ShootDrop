@@ -18,6 +18,7 @@ Two layers. Both must pass before a version is tagged.
   - after a copy, the next copy starts fresh (name and dates reset)
   - a copy never changes anything on the card
   - Review shows the name you typed
+  - the top Copy now follows the timeline groups and their names
   - a saved setup can be deleted (and undone), and the first screen's list follows
 
 Rule: every bug found by hand gets a test here first, then the fix. If the test can't be written, say why in the PR.
@@ -35,6 +36,7 @@ Use test mode so no real card is touched: `SHOOTDROP_TEST_DIR=~/ShootDrop-test d
 | 4 | Turn on timeline, rename a group, untick one, Review, Back | Everything as you left it |
 | 5 | Pick dates on the calendar, two days apart | Calendar stays open until you pick; both days listed |
 | 6 | Click a clip thumbnail (macOS) | Quick Look preview opens |
+| 6b | Turn on the timeline, name 2 groups, press the top Copy now | Review shows 2 projects with your names |
 | 7 | Copy | Progress, then Done; files in the project folder; card unchanged |
 | 8 | New copy | Fresh name and dates |
 | 9 | Resize the window, switch screens | Smooth, nothing cut off |

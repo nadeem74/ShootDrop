@@ -298,7 +298,10 @@ public sealed partial class MainPageViewModel
     private void RenameSession(int index, string name)
     {
         if (index < _sessionNames.Count) _sessionNames[index] = name;
-        if (TimelineOn) UseTimelineSplits();
+        // Naming a group only makes sense as its own project: turn that on instead of quietly ignoring the name.
+        if (!TimelineOn && name.Trim().Length > 0 && !System.Text.RegularExpressions.Regex.IsMatch(name.Trim(), @"^Part \d+$"))
+            TimelineOn = true;
+        else if (TimelineOn) UseTimelineSplits();
     }
 
     private void MergeSession(int index)
@@ -307,7 +310,8 @@ public sealed partial class MainPageViewModel
         _sessionNames.RemoveAt(index + 1);
         Renumber();
         ShowSessions(ClipTimeline.MergeWithNext(_sessions, index));
-        Recompute();
+        if (!TimelineOn) TimelineOn = true; // shaping the groups means copying them as projects
+        else Recompute();
     }
 
     /// <summary>Names the user hasn't changed ("Part 3") follow the groups' new order: Part 1, Part 2…</summary>
@@ -326,6 +330,7 @@ public sealed partial class MainPageViewModel
         _sessionNames.Insert(index + 1, "");
         Renumber();
         ShowSessions(updated);
-        Recompute();
+        if (!TimelineOn) TimelineOn = true; // shaping the groups means copying them as projects
+        else Recompute();
     }
 }
