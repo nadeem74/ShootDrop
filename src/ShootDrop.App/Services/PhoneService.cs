@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia.Threading;
 using ShootDrop.App.ViewModels;
+using ShootDrop.Core.Media;
 using ShootDrop.Core.Phone;
 
 namespace ShootDrop.App.Services;
@@ -40,6 +41,7 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
         {
             _goneTimer.Stop();
             Connected = false;
+            _listing = null; // another phone, or new videos, next time
             Log("gone for 15 s: card hidden");
             ctx.Monitor.Refresh(); // gone for good: hide the iPhone card
         };
@@ -58,60 +60,115 @@ public sealed class PhoneService(ShootDropContext ctx, string settingsDirectory)
             _goneTimer.Stop();
             Connected = true;
             ctx.Monitor.Refresh(); // show the iPhone card now
-            if (wasAway) _ = ImportAsync(bringForward: DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(10));
+            if (wasAway)
+            {
+                _listing = null;
+                _ = BringInAsync(bringForward: DateTime.UtcNow - _startedUtc > TimeSpan.FromSeconds(10));
+            }
         }));
     }
 
-    /// <summary>Brings the iPhone's new videos in, then refreshes the cards so the autopilot screen opens.</summary>
-    public async Task ImportAsync(bool bringForward = true)
+    /// <summary>The days the person is looking at (Today, Yesterday, picked dates…). Their iPhone videos are brought in.</summary>
+    private DateRule? _wanted;
+
+    /// <summary>Every video on the plugged-in iPhone (name, size, date), read once per plug-in. Reading the list is quick.</summary>
+    private IReadOnlyList<PhoneClip>? _listing;
+
+    private bool _again;
+
+    /// <summary>
+    /// The iPhone like an SD card: the screens call this with the dates they show, and the iPhone videos recorded on
+    /// those days are brought in (if not already), so the iPhone card shows them like any card would.
+    /// </summary>
+    public void Want(DateRule dates)
     {
-        if (_busy || _helper is null || ctx.Settings.ProjectsRoot.Length == 0)
+        _wanted = dates;
+        if (Connected) _ = BringInAsync(bringForward: false);
+    }
+
+    /// <summary>Menu bar "Copy from iPhone": reads the phone again and opens the window.</summary>
+    public Task ImportAsync(bool bringForward = true)
+    {
+        _listing = null;
+        return BringInAsync(bringForward);
+    }
+
+    /// <summary>
+    /// Brings in the iPhone videos the person needs: the ones recorded on the days on screen, plus anything new since
+    /// the last iPhone copy (what the autopilot offers). Only what isn't staged yet is fetched. One run at a time;
+    /// a request that arrives meanwhile runs right after.
+    /// </summary>
+    private async Task BringInAsync(bool bringForward)
+    {
+        if (_helper is null || ctx.Settings.ProjectsRoot.Length == 0)
         {
-            Log($"import skipped (busy={_busy}, helper={_helper is not null}, projects folder set={ctx.Settings.ProjectsRoot.Length > 0})");
+            Log($"can't read the iPhone (helper={_helper is not null}, projects folder set={ctx.Settings.ProjectsRoot.Length > 0})");
             return;
         }
-        Connected = true; // asked for by hand: the helper finds out if it really is there
+        if (_busy)
+        {
+            _again = true;
+            return;
+        }
+        Connected = true; // asked for: the helper finds out if it really is there
         _busy = true;
         if (bringForward) ctx.Background?.ShowWindow();
         try
         {
-            Say("Reading your iPhone…");
-            var clips = await _helper.ListAsync(() => Dispatcher.UIThread.Post(() =>
+            do
             {
-                Say("Unlock your iPhone (and tap Trust if it asks) to copy its videos.");
-                ctx.Platform.Notify("ShootDrop", "Unlock your iPhone to copy its videos.");
-            }));
-            var root = StagingRoot;
-            var fresh = PhoneImport.SelectNew(clips, ctx.Settings, PhoneImport.Staged(root));
-            Log($"listed {clips.Count} videos, {fresh.Count} new" + (ctx.Settings.AutoCopiedUpTo.TryGetValue(PhoneImport.CardName, out var since) ? $" (after {since:yyyy-MM-dd HH:mm})" : " (past week)"));
-            if (fresh.Count == 0)
-            {
-                // Say why, so "nothing new" is never a mystery.
-                Say(PhoneImport.Staged(root).Count > 0 ? "iPhone videos are ready to copy."
-                    : clips.Count == 0 ? "No videos found on the iPhone. Unlock it, tap Trust if asked, and try again."
-                    : ctx.Settings.AutoCopiedUpTo.TryGetValue(PhoneImport.CardName, out var mark)
-                        ? $"Nothing new on the iPhone since {mark:d MMM, HH:mm} (the last iPhone copy). {clips.Count} videos on it in total."
-                        : "Nothing new on the iPhone.");
-                ctx.Monitor.Refresh();
-                return;
-            }
+                _again = false;
+                if (_listing is null)
+                {
+                    Say("Reading your iPhone…");
+                    _listing = await _helper.ListAsync(() => Dispatcher.UIThread.Post(() =>
+                    {
+                        Say("Unlock your iPhone (and tap Trust if it asks) to copy its videos.");
+                        ctx.Platform.Notify("ShootDrop", "Unlock your iPhone to copy its videos.");
+                    }));
+                    Log($"listed {_listing.Count} videos");
+                    if (_listing.Count == 0)
+                    {
+                        Say("No videos found on the iPhone. Unlock it, tap Trust if asked, and try again.");
+                        _listing = null; // read again next time
+                        ctx.Monitor.Refresh();
+                        return;
+                    }
+                }
 
-            var storage = ctx.CheckStorage(2 * fresh.Sum(c => c.Size)); // staged copy + project copy, same drive
-            if (storage.Blocks)
-            {
-                Say(storage.Message);
-                return;
-            }
+                var root = StagingRoot;
+                var staged = PhoneImport.Staged(root);
+                var dates = _wanted ?? ctx.DateDraft ?? ctx.Settings.CurrentSetup.Date;
+                var (from, to) = dates.Resolve(ctx.Today);
+                var wanted = PhoneImport.SelectForDates(_listing, from, to, staged)
+                    .Concat(PhoneImport.SelectNew(_listing, ctx.Settings, staged))
+                    .DistinctBy(c => c.Id).OrderBy(c => c.Recorded).ToList();
+                Log($"days {from:yyyy-MM-dd}..{to:yyyy-MM-dd}: {wanted.Count} to bring in, {staged.Count} already here");
+                if (wanted.Count == 0)
+                {
+                    ctx.Monitor.Refresh();
+                    continue;
+                }
 
-            var folder = PhoneImport.PrepareCard(root);
-            var got = await _helper.DownloadAsync(fresh, folder,
-                (n, total) => Dispatcher.UIThread.Post(() => Say($"Bringing in iPhone videos: {n} of {total}…")));
-            Log($"brought in {got} of {fresh.Count}");
-            if (got < fresh.Count) Say($"{fresh.Count - got} iPhone video(s) couldn't be read; the rest are ready.");
-            ctx.Monitor.Refresh(); // the staging card appears → the autopilot screen opens
+                var storage = ctx.CheckStorage(2 * wanted.Sum(c => c.Size)); // staged copy + project copy, same drive
+                if (storage.Blocks)
+                {
+                    Say(storage.Message);
+                    return;
+                }
+
+                var folder = PhoneImport.PrepareCard(root);
+                var got = await _helper.DownloadAsync(wanted, folder,
+                    (n, total) => Dispatcher.UIThread.Post(() => Say($"Bringing in iPhone videos: {n} of {total}…")));
+                Log($"brought in {got} of {wanted.Count}");
+                Say(got < wanted.Count ? $"{wanted.Count - got} iPhone video(s) couldn't be read; the rest are ready." : $"{got} iPhone video(s) ready.");
+                ctx.Monitor.Refresh(); // the iPhone card shows them now
+            }
+            while (_again);
         }
         catch (InvalidOperationException e)
         {
+            _listing = null;
             Log("error: " + e.Message);
             Say("iPhone: " + e.Message);
         }

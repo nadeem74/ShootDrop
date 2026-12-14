@@ -175,6 +175,7 @@ public sealed partial class MainPageViewModel : PageViewModel
     {
         _ctx.Monitor.Changed += OnCardsChanged;
         if (_shownBefore) CatchUp();
+        _ctx.Phone?.Want(CurrentDate()); // a plugged-in iPhone brings in these days' videos
         _shownBefore = true;
         RebuildCards();
     }

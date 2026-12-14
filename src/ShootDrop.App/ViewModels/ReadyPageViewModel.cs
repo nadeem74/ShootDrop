@@ -171,6 +171,7 @@ public sealed partial class ReadyPageViewModel : PageViewModel
     {
         if (_shownBefore) CatchUp();
         _shownBefore = true;
+        _ctx.Phone?.Want(EffectiveSetup().Date); // a plugged-in iPhone brings in these days' videos
         _ctx.Monitor.Changed += OnCardsChanged;
         _ = RefreshAsync();
     }

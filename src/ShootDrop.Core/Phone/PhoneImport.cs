@@ -102,6 +102,17 @@ public static class PhoneImport
         return fresh.OrderBy(c => c.Recorded).ToList();
     }
 
+    /// <summary>
+    /// The iPhone like an SD card: the videos recorded on the chosen days (<paramref name="from"/> to
+    /// <paramref name="to"/>, inclusive) that aren't on the staging card yet.
+    /// </summary>
+    public static IReadOnlyList<PhoneClip> SelectForDates(IReadOnlyList<PhoneClip> clips, DateOnly from, DateOnly to, IReadOnlySet<string>? alreadyStaged = null)
+    {
+        IEnumerable<PhoneClip> wanted = clips.Where(c => DateOnly.FromDateTime(c.Recorded) is var d && d >= from && d <= to);
+        if (alreadyStaged is { Count: > 0 }) wanted = wanted.Where(c => !alreadyStaged.Contains(c.Name + "|" + c.Size));
+        return wanted.OrderBy(c => c.Recorded).ToList();
+    }
+
     /// <summary>Name|size of clips already in the staging card, so a second insert doesn't fetch them again.</summary>
     public static IReadOnlySet<string> Staged(string stagingRoot)
     {

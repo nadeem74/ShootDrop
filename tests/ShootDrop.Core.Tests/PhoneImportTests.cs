@@ -121,4 +121,19 @@ public class PhoneImportTests
         Assert.False(Directory.Exists(PhoneImport.CardFolder(root))); // all copied: the staged clips are gone
     }
 
+
+    [Fact]
+    public void Like_an_SD_card_the_iPhone_brings_in_the_videos_of_the_chosen_days()
+    {
+        PhoneClip Clip(string name, int day, int hour) => new("iPhone", name + "|id", name, 100, new DateTime(2026, 12, day, hour, 0, 0));
+        var onPhone = new[] { Clip("IMG_1.MOV", 10, 9), Clip("IMG_2.MOV", 11, 18), Clip("IMG_3.MOV", 12, 11), Clip("IMG_4.MOV", 13, 23) };
+
+        var yesterday = PhoneImport.SelectForDates(onPhone, new DateOnly(2026, 12, 12), new DateOnly(2026, 12, 12));
+        Assert.Equal(new[] { "IMG_3.MOV" }, yesterday.Select(c => c.Name));
+
+        var range = PhoneImport.SelectForDates(onPhone, new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 12),
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "IMG_2.MOV|100" }); // already on the staging card
+        Assert.Equal(new[] { "IMG_1.MOV", "IMG_3.MOV" }, range.Select(c => c.Name));
+    }
+
 }

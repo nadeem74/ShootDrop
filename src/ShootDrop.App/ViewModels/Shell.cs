@@ -65,7 +65,17 @@ public sealed class ShootDropContext
     /// The dates picked on a screen (Ready window or More options), shared so switching screens keeps them.
     /// Null means "the setup's own dates". Cleared after a copy.
     /// </summary>
-    public DateRule? DateDraft { get; set; }
+    public DateRule? DateDraft
+    {
+        get => _dateDraft;
+        set
+        {
+            _dateDraft = value;
+            Phone?.Want(value ?? Settings.CurrentSetup.Date); // the iPhone brings in the videos for these days, like an SD card shows them
+        }
+    }
+
+    private DateRule? _dateDraft;
 
     /// <summary>The date name for these dates, e.g. "7 Dec 2026" when copying yesterday.</summary>
     public string DefaultNameFor(DateRule dates) => ShootDropService.DefaultProjectName(dates, Today);
