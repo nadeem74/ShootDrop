@@ -166,3 +166,7 @@ jobs:
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | while read -r a; do
             case "$keep" in *" $a "*) ;; *) gh release delete-asset "$TAG" "$a" -y -R "$GITHUB_REPOSITORY" ;; esac
           done
+          # Only now, with all four downloads attached, does this release become "latest". The README's
+          # /releases/latest/download/... links follow "latest", so they never point at a release without files.
+          # (Create releases on GitHub with "Set as the latest release" unticked; this step ticks it.)
+          gh release edit "$TAG" --latest -R "$GITHUB_REPOSITORY"

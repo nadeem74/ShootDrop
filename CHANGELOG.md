@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A release only becomes "latest" once its four downloads are attached, so the README download links always work.
 - Release builds no longer wait on a macOS test machine (every change is already tested on macOS before merge).
   A busy macOS queue cancelled the v0.4.3 release build and left it without downloads.
 

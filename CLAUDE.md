@@ -61,4 +61,6 @@ See `docs/ROADMAP.md`. Next: global shortcut + start at login (`ShootDrop.Platfo
 ## Releasing
 
 Update `CHANGELOG.md`, then push a tag `vX.Y.Z`. `.github/workflows/release.yml` builds four downloads (macOS Apple Silicon and Intel .dmg,
-Windows .exe, Linux .tar.gz) and attaches only those to the GitHub Release.
+Windows .exe, Linux .tar.gz) and attaches only those to the GitHub Release, then marks it "latest". When creating a release
+on GitHub, untick "Set as the latest release": the workflow sets it once the downloads are attached, so the README's
+download links never point at a release without files.
