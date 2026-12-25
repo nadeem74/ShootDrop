@@ -21,13 +21,14 @@ env:
   DOTNET_NOLOGO: 1
 
 jobs:
-  # Every release is tested first on macOS and Linux: Core copy tests plus the app's screen-flow tests
+  # Every release is tested once more before anything is built: Core copy tests plus the app's screen-flow tests
   # (tests/ShootDrop.App.Tests). If any fails, nothing is built or attached. See docs/TESTING.md.
+  # Linux only: every change was already tested on macOS, Windows and Linux before it could be merged (ci.yml), and
+  # GitHub's macOS machines are sometimes too busy to start; on 14 Dec that cancelled this step and left v0.4.3
+  # with no downloads, which broke every download link in the README.
   test:
-    strategy:
-      matrix:
-        os: [macos-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
