@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Release builds no longer wait on a macOS test machine (every change is already tested on macOS before merge).
+  A busy macOS queue cancelled the v0.4.3 release build and left it without downloads.
+
 ## 0.4.3 (2026-12-14)
 
 - Fixed: with groups on the timeline, the big Copy now at the top of More options copied everything into one
