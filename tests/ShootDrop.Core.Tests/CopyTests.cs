@@ -235,4 +235,27 @@ public class CopyTests
         Assert.Null(s.RemoveSetup("test")); // nothing left to delete
     }
 
+
+    [Fact]
+    public void Recent_projects_are_ShootDrop_projects_newest_copy_first()
+    {
+        using var tmp = new TempDir();
+        void Project(string name, int minutesAgo, bool report = true)
+        {
+            var dir = Directory.CreateDirectory(Path.Combine(tmp.Path, name)).FullName;
+            if (!report) return;
+            var file = Path.Combine(dir, CopyReport.FileName);
+            File.WriteAllText(file, "# ShootDrop copy");
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(-minutesAgo));
+        }
+        Project("Fort", 90);
+        Project("Churros", 5);
+        Project("Holiday photos", 1, report: false); // not made by ShootDrop
+        Project("Cafe", 30);
+        Project("Old", 600);
+
+        Assert.Equal(new[] { "Churros", "Cafe", "Fort" }, ShootDropService.RecentProjects(tmp.Path));
+        Assert.Empty(ShootDropService.RecentProjects(Path.Combine(tmp.Path, "missing")));
+    }
+
 }

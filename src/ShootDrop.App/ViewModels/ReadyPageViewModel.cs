@@ -171,6 +171,7 @@ public sealed partial class ReadyPageViewModel : PageViewModel
     {
         if (_shownBefore) CatchUp();
         _shownBefore = true;
+        LoadRecentProjects();
         _ctx.Phone?.Want(EffectiveSetup().Date); // a plugged-in iPhone brings in these days' videos
         _ctx.Monitor.Changed += OnCardsChanged;
         _ = RefreshAsync();
@@ -237,7 +238,29 @@ public sealed partial class ReadyPageViewModel : PageViewModel
             : ("", false, false);
     }
 
-    partial void OnProjectNameChanged(string value) => _ctx.SetProjectName(value, EffectiveSetup().Date);
+    partial void OnProjectNameChanged(string value)
+    {
+        _ctx.SetProjectName(value, EffectiveSetup().Date);
+        ExistingNote = _ctx.ExistingProjectNote(value);
+    }
+
+    /// <summary>Shown under the name when it's a project that already exists: the copy adds to it.</summary>
+    [ObservableProperty] private string _existingNote = "";
+
+    /// <summary>The last projects copied into, as one-click names (a forgotten card goes into one of them).</summary>
+    public ObservableCollection<string> RecentProjects { get; } = [];
+
+    public bool HasRecentProjects => RecentProjects.Count > 0;
+
+    [RelayCommand] private void UseRecent(string name) => ProjectName = name;
+
+    private void LoadRecentProjects()
+    {
+        RecentProjects.Clear();
+        foreach (var p in _ctx.RecentProjects()) RecentProjects.Add(p);
+        OnPropertyChanged(nameof(HasRecentProjects));
+        ExistingNote = _ctx.ExistingProjectNote(ProjectName);
+    }
 
     private string NameOrDefault() => string.IsNullOrWhiteSpace(ProjectName) ? _ctx.DefaultNameFor(EffectiveSetup().Date) : ProjectName;
 

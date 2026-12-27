@@ -415,4 +415,20 @@ public sealed partial class DonePageViewModel : PageViewModel
     }
 
     [RelayCommand] private void NewCopy() => _ctx.Shell.GoReady();
+
+    /// <summary>One project (not split): a card forgotten in this copy can still go into it.</summary>
+    public bool CanAddMore => Success && !_preview.Plan.IsSplit;
+
+    /// <summary>
+    /// "Forgot a card? Add to this project": back to the Ready window with this project's name and dates, so the
+    /// forgotten card (or the iPhone) copies into the same project. What's already there is skipped.
+    /// </summary>
+    [RelayCommand]
+    private void AddMore()
+    {
+        _ctx.Shell.ForgetScreens();
+        _ctx.ProjectNameDraft = Path.GetFileName(_preview.Plan.ProjectRoot);
+        _ctx.DateDraft = _preview.Request.Date;
+        _ctx.Shell.GoReady();
+    }
 }

@@ -62,6 +62,23 @@
       <StackPanel Spacing="4">
         <TextBlock Classes="label" Text="Project name" Margin="0" />
         <TextBox Text="{Binding ProjectName}" />
+        <TextBlock Classes="muted" FontSize="12" Text="{Binding ExistingNote}" TextWrapping="Wrap"
+                   IsVisible="{Binding ExistingNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasRecentProjects}">
+          <TextBlock Classes="muted" FontSize="12" VerticalAlignment="Center" Text="Add to:" />
+          <ItemsControl ItemsSource="{Binding RecentProjects}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Button Classes="chip" Content="{Binding}" FontSize="12" Margin="0,0,6,0" Padding="10,3"
+                        ToolTip.Tip="Copy into this project (a forgotten card or the iPhone). Files already there are skipped."
+                        Command="{Binding $parent[ItemsControl].((vm:ReadyPageViewModel)DataContext).UseRecentCommand}" CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
       </StackPanel>
 
       <Button Classes="primary big" HorizontalAlignment="Stretch" Command="{Binding CopyNowCommand}" Content="{Binding ButtonText}" />
