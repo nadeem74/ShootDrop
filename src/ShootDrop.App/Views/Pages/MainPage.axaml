@@ -34,7 +34,7 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-              </Grid>
+              </StackPanel>
               <StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Bottom">
                 <TextBlock Classes="label" Text="Project name" Margin="0" />
                 <TextBox Text="{Binding QuickProjectName}" />
