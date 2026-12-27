@@ -84,6 +84,26 @@ public sealed class ShootDropContext
     public string NameFor(DateRule dates) => string.IsNullOrWhiteSpace(ProjectNameDraft) ? DefaultNameFor(dates) : ProjectNameDraft;
 
     /// <summary>Called by a name box when its text changes. A date name doesn't count as typed.</summary>
+    /// <summary>The last few projects copied into: one click puts a forgotten card's clips into one of them.</summary>
+    public IReadOnlyList<string> RecentProjects() =>
+        Settings.ProjectsRoot.Length == 0 ? [] : ShootDropService.RecentProjects(Settings.ProjectsRoot);
+
+    /// <summary>"Adds to the existing project…" when the name is a folder that's already there, else empty.</summary>
+    public string ExistingProjectNote(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || Settings.ProjectsRoot.Length == 0) return "";
+        try
+        {
+            return Directory.Exists(Path.Combine(Settings.ProjectsRoot, name.Trim()))
+                ? "Adds to this existing project. Files already in it are skipped, nothing is overwritten."
+                : "";
+        }
+        catch (ArgumentException)
+        {
+            return "";
+        }
+    }
+
     public void SetProjectName(string? value, DateRule dates) =>
         ProjectNameDraft = string.IsNullOrWhiteSpace(value) || value.Trim() == DefaultNameFor(dates) || value.Trim() == DefaultProjectName
             ? null : value;

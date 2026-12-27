@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Add to a project.** Forgot a card or the iPhone? The Done screen has "Forgot a card? Add to this project": it
+  opens with the same project name and dates, and the copy goes into that project (files already there are skipped).
+  Under the project name, "Add to:" offers the last 3 projects in one click, and a note says when a copy adds to an
+  existing project.
 - Release builds no longer wait on a macOS test machine (every change is already tested on macOS before merge).
   A busy macOS queue cancelled the v0.4.3 release build and left it without downloads.
 

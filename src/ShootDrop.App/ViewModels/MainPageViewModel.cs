@@ -175,6 +175,7 @@ public sealed partial class MainPageViewModel : PageViewModel
     {
         _ctx.Monitor.Changed += OnCardsChanged;
         if (_shownBefore) CatchUp();
+        LoadRecentProjects();
         _ctx.Phone?.Want(CurrentDate()); // a plugged-in iPhone brings in these days' videos
         _shownBefore = true;
         RebuildCards();
@@ -257,8 +258,27 @@ public sealed partial class MainPageViewModel : PageViewModel
     // Until a name is typed, each box shows the date name for its own dates.
     private bool _syncingNames;
 
+    /// <summary>Shown under the name when it's a project that already exists: the copy adds to it.</summary>
+    [ObservableProperty] private string _existingNote = "";
+
+    /// <summary>The last projects copied into, as one-click names (a forgotten card goes into one of them).</summary>
+    public ObservableCollection<string> RecentProjects { get; } = [];
+
+    public bool HasRecentProjects => RecentProjects.Count > 0;
+
+    [RelayCommand] private void UseRecent(string name) => ProjectName = name;
+
+    private void LoadRecentProjects()
+    {
+        RecentProjects.Clear();
+        foreach (var p in _ctx.RecentProjects()) RecentProjects.Add(p);
+        OnPropertyChanged(nameof(HasRecentProjects));
+        ExistingNote = _ctx.ExistingProjectNote(ProjectName);
+    }
+
     partial void OnProjectNameChanged(string value)
     {
+        ExistingNote = _ctx.ExistingProjectNote(value);
         if (_syncingNames) return;
         _ctx.SetProjectName(value, CurrentDate());
         _syncingNames = true;

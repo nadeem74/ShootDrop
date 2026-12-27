@@ -19,6 +19,7 @@ Two layers. Both must pass before a version is tagged.
   - a copy never changes anything on the card
   - Review shows the name you typed
   - the top Copy now follows the timeline groups and their names
+  - a forgotten card can be added to the project just copied (same name and dates); recent projects fill the name
   - a saved setup can be deleted (and undone), and the first screen's list follows
 
 Rule: every bug found by hand gets a test here first, then the fix. If the test can't be written, say why in the PR.

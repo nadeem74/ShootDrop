@@ -66,6 +66,28 @@ public sealed class ShootDropService
 
     public DateOnly Today => DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
 
+    /// <summary>
+    /// ShootDrop projects in <paramref name="projectsRoot"/> (folders with a copy report), most recently copied into
+    /// first. Read from disk each time, so a project renamed or deleted in Finder is never offered.
+    /// </summary>
+    public static IReadOnlyList<string> RecentProjects(string projectsRoot, int max = 3)
+    {
+        try
+        {
+            if (!Directory.Exists(projectsRoot)) return [];
+            return new DirectoryInfo(projectsRoot).GetDirectories()
+                .Where(d => !d.Name.StartsWith('.'))
+                .Select(d => (d.Name, Report: new FileInfo(Path.Combine(d.FullName, CopyReport.FileName))))
+                .Where(x => x.Report.Exists)
+                .OrderByDescending(x => x.Report.LastWriteTimeUtc)
+                .Take(max).Select(x => x.Name).ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
     public static string DefaultProjectName(DateOnly day) => day.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
 
     /// <summary>
