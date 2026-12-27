@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.4 (2026-12-27)
 
 - **Add to a project.** Forgot a card or the iPhone? The Done screen has "Forgot a card? Add to this project": it
   opens with the same project name and dates, and the copy goes into that project (files already there are skipped).
