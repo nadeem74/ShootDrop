@@ -38,16 +38,13 @@ jobs:
           global-json-file: global.json
       - run: dotnet test ShootDrop.slnx -c Release
 
+  # Both Mac downloads are built on ONE Mac machine, one after the other. GitHub's Mac machines are sometimes too
+  # busy to start: on 25 Dec the Intel build waited for its own machine and was cancelled four times, which kept
+  # v0.4.3 without downloads. One job needs one free Mac instead of two.
   macos:
     needs: test
     runs-on: macos-latest
-    strategy:
-      matrix:
-        include:
-          - rid: osx-arm64
-            name: ShootDrop-macOS-Apple-Silicon.dmg
-          - rid: osx-x64
-            name: ShootDrop-macOS-Intel.dmg
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with:
@@ -59,18 +56,22 @@ jobs:
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
-      - name: Build ShootDrop.app
+      - name: Build both .dmg files (Apple Silicon, Intel)
         run: |
-          dotnet publish src/ShootDrop.App -c Release -r ${{ matrix.rid }} --self-contained true -o out/app -p:Version=$VERSION
-          scripts/macos/package-app.sh out/app out/dmg/ShootDrop.app "$VERSION"
-      - name: Make the .dmg (drag to Applications)
-        run: |
-          ln -s /Applications out/dmg/Applications
           mkdir -p dist
-          hdiutil create -volname "ShootDrop" -srcfolder out/dmg -ov -format UDZO "dist/${{ matrix.name }}"
+          build() { # $1 = runtime id, $2 = download name
+            rm -rf out
+            dotnet publish src/ShootDrop.App -c Release -r "$1" --self-contained true -o out/app -p:Version=$VERSION
+            scripts/macos/package-app.sh out/app out/dmg/ShootDrop.app "$VERSION"
+            ln -s /Applications out/dmg/Applications
+            hdiutil create -volname "ShootDrop" -srcfolder out/dmg -ov -format UDZO "dist/$2"
+          }
+          build osx-arm64 ShootDrop-macOS-Apple-Silicon.dmg
+          build osx-x64 ShootDrop-macOS-Intel.dmg
+          ls -la dist
       - uses: actions/upload-artifact@v5
         with:
-          name: dist-${{ matrix.rid }}
+          name: dist-macos
           path: dist/*
 
   windows:
@@ -166,3 +167,7 @@ jobs:
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' | while read -r a; do
             case "$keep" in *" $a "*) ;; *) gh release delete-asset "$TAG" "$a" -y -R "$GITHUB_REPOSITORY" ;; esac
           done
+          # Only now, with all four downloads attached, does this release become "latest". The README's
+          # /releases/latest/download/... links follow "latest", so they never point at a release without files.
+          # (Create releases on GitHub with "Set as the latest release" unticked; this step ticks it.)
+          gh release edit "$TAG" --latest -R "$GITHUB_REPOSITORY"

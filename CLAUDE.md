@@ -6,7 +6,7 @@ Maintainer and architect: Nadeem Ahmed. He reviews every change; explain decisio
 
 ## Status
 
-v0.4.3 (0.4.4 in progress). Builds with 0 warnings; tests pass on macOS, Linux and Windows in CI. macOS is used daily on real cards;
+v0.4.4. Builds with 0 warnings; tests pass on macOS, Linux and Windows in CI. macOS is used daily on real cards;
 Linux and Windows build in CI and need real-card testing.
 
 macOS helper scripts (double-click in Finder):
@@ -61,4 +61,6 @@ See `docs/ROADMAP.md`. Next: global shortcut + start at login (`ShootDrop.Platfo
 ## Releasing
 
 Update `CHANGELOG.md`, then push a tag `vX.Y.Z`. `.github/workflows/release.yml` builds four downloads (macOS Apple Silicon and Intel .dmg,
-Windows .exe, Linux .tar.gz) and attaches only those to the GitHub Release.
+Windows .exe, Linux .tar.gz) and attaches only those to the GitHub Release, then marks it "latest". When creating a release
+on GitHub, untick "Set as the latest release": the workflow sets it once the downloads are attached, so the README's
+download links never point at a release without files.
