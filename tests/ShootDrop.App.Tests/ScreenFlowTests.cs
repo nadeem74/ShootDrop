@@ -245,4 +245,44 @@ public sealed class ScreenFlowTests
         Assert.Contains(review.Parts, p => p.OriginalName == "Churros");
     }
 
+
+    [AvaloniaFact]
+    public async Task A_forgotten_card_can_be_added_to_the_project_just_copied()
+    {
+        using var h = new Harness();
+        var main = await OpenMoreOptions(h);
+        main.ProjectName = "Fort trip";
+        main.DateIndex = 2; // Last 3 days
+        await Harness.Until(() => main.CanReview);
+        var review = await GoToReview(h, main);
+        await review.StartCopyCommand.ExecuteAsync(null);
+        await Harness.Until(() => h.Shell.Current is DonePageViewModel, timeoutMs: 20000);
+
+        var done = (DonePageViewModel)h.Shell.Current!;
+        Assert.True(done.CanAddMore);
+        done.AddMoreCommand.Execute(null);
+
+        var ready = Assert.IsType<ReadyPageViewModel>(h.Shell.Current);
+        Assert.Equal("Fort trip", ready.ProjectName); // same project
+        Assert.Equal(3, ready.DateIndex);             // same dates (Last 3 days)
+        Assert.NotEmpty(ready.ExistingNote);          // says it adds to the existing project
+        Assert.Equal("Fort trip", ready.RecentProjects.First());
+    }
+
+    [AvaloniaFact]
+    public async Task Picking_a_recent_project_fills_the_name()
+    {
+        using var h = new Harness();
+        var root = h.Ctx.Settings.ProjectsRoot;
+        Directory.CreateDirectory(Path.Combine(root, "Churros"));
+        File.WriteAllText(Path.Combine(root, "Churros", ShootDrop.Core.Copying.CopyReport.FileName), "# ShootDrop copy");
+
+        var main = await OpenMoreOptions(h);
+        Assert.Contains("Churros", main.RecentProjects);
+        main.UseRecentCommand.Execute("Churros");
+
+        Assert.Equal("Churros", main.ProjectName);
+        Assert.NotEmpty(main.ExistingNote);
+    }
+
 }

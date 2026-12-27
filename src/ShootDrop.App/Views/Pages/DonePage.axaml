@@ -79,9 +79,12 @@
     </ScrollViewer>
 
     <Border Grid.Row="2" Classes="band" BorderThickness="0,1,0,0" Padding="24,14">
-      <Grid ColumnDefinitions="*,Auto">
+      <Grid ColumnDefinitions="*,Auto,Auto">
         <TextBlock Classes="muted" VerticalAlignment="Center" Text="Every copied file was re-read and matched against the card." />
-        <Button Grid.Column="1" Classes="plain" Content="Start a new copy" Command="{Binding NewCopyCommand}" />
+        <Button Grid.Column="1" Classes="secondary" Margin="0,0,10,0" Content="Forgot a card? Add to this project"
+                IsVisible="{Binding CanAddMore}" Command="{Binding AddMoreCommand}"
+                ToolTip.Tip="Plug in the forgotten card or iPhone: it copies into the same project with the same dates. Files already there are skipped." />
+        <Button Grid.Column="2" Classes="plain" Content="Start a new copy" Command="{Binding NewCopyCommand}" />
       </Grid>
     </Border>
   </Grid>
